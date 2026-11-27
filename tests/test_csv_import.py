@@ -65,13 +65,13 @@ def test_delimiters(delimiter):
 
 
 def test_missing_columns_reported_and_manual_mapping():
-    headers = {"ogrenci_no": "Numara", "ad_soyad": "Katılımcı", "bolum": "Birim",
+    headers = {"ogrenci_no": "Numara", "ad_soyad": "Katılımcı", "bolum": "Okul Bilgisi",
                "tc": "Kimlik", "telefon": "İletişim"}
     data = participants_csv(fake_participants(2), headers=headers, extra_columns=False)
     res = parse_csv(data)
     assert "bolum" in res.unmapped_required and "telefon" in res.unmapped_required
     assert any("Eşleşmeyen" in w for w in res.warnings)
-    res2 = parse_csv(data, mapping_override={"bolum": "Birim", "telefon": "İletişim"})
+    res2 = parse_csv(data, mapping_override={"bolum": "Okul Bilgisi", "telefon": "İletişim"})
     assert res2.unmapped_required == []
     assert res2.participants[0].bolum
 

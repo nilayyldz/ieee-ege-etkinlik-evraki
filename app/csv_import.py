@@ -127,7 +127,7 @@ def _score(field_name: str, h: str) -> int:
             return 3
         return 0
     if field_name == "bolum":
-        if any(k in h for k in ("fakulte", "bolum", "program", "department")):
+        if any(k in h for k in ("fakulte", "bolum", "program", "birim", "department")):
             return 3
         return 0
     if field_name == "ad_soyad":
