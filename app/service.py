@@ -9,6 +9,7 @@ import zipfile
 from dataclasses import dataclass
 from pathlib import Path
 
+from app.attachments import collect_cvs
 from app.config_loader import ROOT, ClubConfig
 from app.csv_import import (
     FIELD_LABELS,
@@ -105,24 +106,66 @@ def preview(req: PreviewRequest, club: ClubConfig) -> dict:
     }
 
 
-def generate_zip(
-    req: GenerateRequest, club: ClubConfig, templates: Templates, enable_pdf: bool
-) -> tuple[bytes, list[str]]:
-    """Return (zip bytes, notes). Everything happens in memory."""
-    result = _parse(req)
-    participants = result.participants if result else []
+DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+MIME = {"zip": "application/zip", "docx": DOCX_MIME, "pdf": "application/pdf"}
+
+
+class PdfUnavailable(RuntimeError):
+    """PDF requested but LibreOffice is not installed/enabled on the server."""
+
+
+@dataclass(frozen=True)
+class GeneratedFile:
+    data: bytes
+    filename: str  # sunucu tarafından üretilir, kullanıcı girdisi içermez
+    media_type: str
+    notes: tuple[str, ...] = ()
+
+
+def _normalise_supervisor(req: GenerateRequest) -> GenerateRequest:
     sup = req.event.gozetmen if req.event.gozetmen_var else None
     if sup is not None and sup.telefon:
         sup = sup.model_copy(update={"telefon": normalize_phone(sup.telefon) or sup.telefon})
         req = req.model_copy(update={"event": req.event.model_copy(update={"gozetmen": sup})})
+    return req
 
+
+def generate(
+    req: GenerateRequest, club: ClubConfig, templates: Templates, enable_pdf: bool
+) -> GeneratedFile:
+    """Build the requested output entirely in memory.
+
+    ``output`` is ``zip`` (both forms + PDFs when possible + speaker CVs) or a single
+    document as ``bilgilendirme_docx|pdf`` / ``imza_docx|pdf``.
+    """
+    req = _normalise_supervisor(req)
+    output = req.output
+
+    if output.endswith("_pdf") and not pdf_available(enable_pdf):
+        raise PdfUnavailable("Bu sunucuda PDF üretimi kullanılamıyor; Word (.docx) seçin.")
+
+    if output != "zip":
+        kind, fmt = output.split("_")
+        if kind == "bilgilendirme":
+            name, doc = INFO_NAME, fill_info_form(templates.info, req.event, club)
+        else:
+            result = _parse(req)
+            participants = result.participants if result else []
+            name = SIGN_NAME
+            doc = fill_signature_form(templates.signature, req.event, club, participants)
+        data = docx_to_pdf({name: doc})[name] if fmt == "pdf" else doc
+        return GeneratedFile(data, f"{name}.{fmt}", MIME[fmt])
+
+    result = _parse(req)
+    participants = result.participants if result else []
+    cvs, _ = collect_cvs(req.event.konusmacilar)
     docs = {
         INFO_NAME: fill_info_form(templates.info, req.event, club),
         SIGN_NAME: fill_signature_form(templates.signature, req.event, club, participants),
     }
     notes: list[str] = []
     pdfs: dict[str, bytes] = {}
-    if enable_pdf and soffice_path():
+    if pdf_available(enable_pdf):
         try:
             pdfs = docx_to_pdf(docs)
         except PdfError:
@@ -134,7 +177,9 @@ def generate_zip(
             z.writestr(f"{name}.docx", data)
         for name, data in pdfs.items():
             z.writestr(f"{name}.pdf", data)
-    return buf.getvalue(), notes
+        for name, data in cvs:
+            z.writestr(name, data)
+    return GeneratedFile(buf.getvalue(), ZIP_NAME, MIME["zip"], tuple(notes))
 
 
 def pdf_available(enable_pdf: bool) -> bool:

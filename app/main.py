@@ -7,6 +7,7 @@ of a request. Nothing is written to disk except the short-lived LibreOffice temp
 from __future__ import annotations
 
 import logging
+import re
 import traceback
 from datetime import datetime
 from pathlib import Path
@@ -19,10 +20,12 @@ from pydantic import BaseModel, ValidationError
 from starlette.middleware.sessions import SessionMiddleware
 
 from app import log_filter
+from app.attachments import AttachmentError
 from app.config_loader import ClubConfig, ConfigError, load_config, parse_config
 from app.csv_import import CsvError
 from app.fill_info_form import default_purpose
 from app.models import EventForm, GenerateRequest, PreviewRequest
+from app.pdf import PdfError
 from app.security import (
     RateLimiter,
     SecurityMiddleware,
@@ -33,14 +36,16 @@ from app.security import (
     read_limited_body,
     verify_csrf,
 )
-from app.service import ZIP_NAME, Templates, generate_zip, pdf_available, preview
+from app.service import PdfUnavailable, Templates, pdf_available, preview
+from app.service import generate as build_output
 from app.settings import Settings, load_settings
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
+IMAGE_NAME_RE = re.compile(r"[a-z0-9][a-z0-9-]{0,60}\.(webp|png|svg)")
 TZ = ZoneInfo("Europe/Istanbul")
 logger = logging.getLogger("app")
 
-RATE_LIMITS = {"login": 5, "preview": 30, "generate": 15, "purpose": 60}
+RATE_LIMITS = {"login": 5, "preview": 30, "generate": 30, "purpose": 60}
 
 
 class LoginBody(BaseModel):
@@ -156,6 +161,25 @@ def create_app(
             raise HTTPException(status_code=404)
         return FileResponse(STATIC_DIR / name, media_type=allowed[name])
 
+    # Maskot görselleri: başlangıçta klasördeki dosyalardan sabit bir liste çıkarılır;
+    # istekteki ad yalnızca bu listede aranır (path traversal mümkün değil).
+    image_types = {".webp": "image/webp", ".png": "image/png", ".svg": "image/svg+xml"}
+    images = {
+        f.name: image_types[f.suffix]
+        for f in (STATIC_DIR / "img").glob("*")
+        if f.suffix in image_types and IMAGE_NAME_RE.fullmatch(f.name)
+    }
+
+    @app.get("/static/img/{name}", include_in_schema=False)
+    def image(name: str):
+        if name not in images:
+            raise HTTPException(status_code=404)
+        return FileResponse(STATIC_DIR / "img" / name, media_type=images[name])
+
+    @app.get("/api/mascots", include_in_schema=False)
+    def mascots():
+        return {"images": sorted(n for n in images if n != "group.webp")}
+
     @app.get("/api/session")
     def session(request: Request):
         return {
@@ -229,13 +253,19 @@ def create_app(
         if req.event.yk_index >= len(club.yonetim_kurulu):
             raise HTTPException(status_code=422, detail="Seçilen YK üyesi bulunamadı.")
         try:
-            data, notes = generate_zip(req, club, templates, settings.enable_pdf)
-        except CsvError as exc:
+            result = build_output(req, club, templates, settings.enable_pdf)
+        except (CsvError, AttachmentError) as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from None
-        headers = {"Content-Disposition": f'attachment; filename="{ZIP_NAME}"'}
-        if notes:
-            headers["X-Evrak-Notes"] = ",".join(notes)
-        return Response(data, media_type="application/zip", headers=headers)
+        except PdfUnavailable as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from None
+        except PdfError:
+            raise HTTPException(
+                status_code=502, detail="PDF dönüşümü başarısız oldu; Word (.docx) deneyin."
+            ) from None
+        headers = {"Content-Disposition": f'attachment; filename="{result.filename}"'}
+        if result.notes:
+            headers["X-Evrak-Notes"] = ",".join(result.notes)
+        return Response(result.data, media_type=result.media_type, headers=headers)
 
     return app
 

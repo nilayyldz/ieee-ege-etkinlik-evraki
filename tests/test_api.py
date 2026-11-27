@@ -323,7 +323,7 @@ def test_invalid_base64_rejected(client):
 
 def test_large_body_rejected(client):
     headers = login(client)
-    big = b"a" * (5 * 1024 * 1024)
+    big = b"a" * (25 * 1024 * 1024)
     r = client.post(
         "/api/preview", content=big, headers={**headers, "Content-Type": "application/json"}
     )
@@ -441,7 +441,7 @@ def test_unhandled_error_is_generic_and_logged_without_message(club, log_stream,
     def boom(*_a, **_k):
         raise RuntimeError(f"secret {tc}")
 
-    monkeypatch.setattr(main, "generate_zip", boom)
+    monkeypatch.setattr(main, "build_output", boom)
     app = create_app(make_settings(), club=club)
     with TestClient(app, raise_server_exceptions=False) as c:
         headers = login(c)
