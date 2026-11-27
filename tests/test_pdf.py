@@ -65,3 +65,18 @@ def test_temp_files_removed(club, monkeypatch, tmp_path):
     ev = EventForm(**event_dict())
     docx_to_pdf({"info": fill_info_form(INFO_TEMPLATE, ev, club)})
     assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize(("n", "pages"), [(0, 3), (31, 5)])
+def test_dilekce_pages(club, n, pages):
+    from app.dilekce import merge_docx
+
+    people = parse_csv(participants_csv(fake_participants(n))).participants if n else []
+    ev = EventForm(**event_dict(gozetmen_var=True))
+    merged = merge_docx(
+        fill_info_form(INFO_TEMPLATE, ev, club),
+        fill_signature_form(SIGN_TEMPLATE, ev, club, people),
+    )
+    pdf = docx_to_pdf({"d": merged})["d"]
+    # 1 sayfa bilgilendirme + 30'luk her blok için 2 sayfa katılım formu
+    assert page_count(pdf) == pages

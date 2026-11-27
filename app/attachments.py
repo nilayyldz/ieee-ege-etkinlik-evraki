@@ -10,16 +10,14 @@ from __future__ import annotations
 import base64
 import binascii
 import io
-import re
 import zipfile
 
 from app.models import MAX_ATTACHMENT_BYTES, Attachment
-from app.text_tr import fold
 
 MAX_TOTAL_ATTACHMENT_BYTES = 15 * 1024 * 1024
 MAX_DOCX_ENTRIES = 500
 
-ALLOWED_DESC = "PDF, Word (.docx/.doc) veya görsel (PNG, JPG, WEBP, HEIC)"
+ALLOWED_DESC = "PDF, Word (.docx) veya görsel (PNG, JPG, WEBP)"
 
 
 class AttachmentError(ValueError):
@@ -36,10 +34,6 @@ def detect_type(data: bytes) -> str | None:
         return "jpg"
     if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
         return "webp"
-    if data[4:8] == b"ftyp" and data[8:12] in {b"heic", b"heix", b"mif1", b"msf1", b"heif"}:
-        return "heic"
-    if data.startswith(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"):
-        return "doc"
     if data.startswith(b"PK\x03\x04") and _is_docx(data):
         return "docx"
     return None
@@ -70,30 +64,3 @@ def decode_attachment(att: Attachment) -> tuple[bytes, str]:
             f"Özgeçmiş dosya türü desteklenmiyor. Kabul edilenler: {ALLOWED_DESC}."
         )
     return data, ext
-
-
-def safe_slug(text: str, limit: int = 40) -> str:
-    slug = re.sub(r"[^a-z0-9]+", "-", fold_keep_spaces(text)).strip("-")
-    return slug[:limit].strip("-") or "konusmaci"
-
-
-def fold_keep_spaces(text: str) -> str:
-    return " ".join(fold(w) for w in text.split())
-
-
-def collect_cvs(speakers) -> tuple[list[tuple[str, bytes]], list[str]]:
-    """Return ([(zip_name, data)], warnings) for speakers' CVs."""
-    files: list[tuple[str, bytes]] = []
-    warnings: list[str] = []
-    total = 0
-    for i, s in enumerate(speakers, start=1):
-        if s.cv is None:
-            if s.needs_cv:
-                warnings.append(f"{i}. konuşmacı için özgeçmiş eklenmedi.")
-            continue
-        data, ext = decode_attachment(s.cv)
-        total += len(data)
-        if total > MAX_TOTAL_ATTACHMENT_BYTES:
-            raise AttachmentError("Özgeçmişlerin toplam boyutu çok büyük (en fazla 15 MB).")
-        files.append((f"Ozgecmisler/{i:02d}-{safe_slug(s.unvan_ad)}.{ext}", data))
-    return files, warnings

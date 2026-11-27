@@ -121,7 +121,11 @@ class CsvUpload(_Base):
     content_b64: Annotated[str, StringConstraints(max_length=3_000_000)]
 
 
-OUTPUTS = ("zip", "bilgilendirme_docx", "bilgilendirme_pdf", "imza_docx", "imza_pdf")
+OUTPUTS = (
+    "dilekce_pdf", "dilekce_docx",
+    "bilgilendirme_pdf", "bilgilendirme_docx",
+    "imza_pdf", "imza_docx",
+)
 
 
 FIELD_NAMES = ("ogrenci_no", "tc", "ad_soyad", "ad", "soyad", "bolum", "telefon")
@@ -132,7 +136,7 @@ class GenerateRequest(_Base):
     csv: CsvUpload | None = None
     mapping: dict[Literal[FIELD_NAMES], Short] = Field(default_factory=dict)  # type: ignore[valid-type]
     sort_by_name: bool = False
-    output: Literal[OUTPUTS] = "zip"  # type: ignore[valid-type]
+    output: Literal[OUTPUTS] = "dilekce_docx"  # type: ignore[valid-type]
 
 
 class PreviewRequest(_Base):

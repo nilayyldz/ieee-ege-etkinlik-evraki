@@ -4,12 +4,9 @@ from __future__ import annotations
 
 import base64
 import binascii
-import io
-import zipfile
 from dataclasses import dataclass
 from pathlib import Path
 
-from app.attachments import collect_cvs
 from app.config_loader import ROOT, ClubConfig
 from app.csv_import import (
     FIELD_LABELS,
@@ -20,16 +17,17 @@ from app.csv_import import (
     Participant,
     parse_csv,
 )
+from app.dilekce import dilekce_pdf, merge_docx
 from app.fill_info_form import fill_info_form
 from app.fill_signature_form import fill_signature_form
 from app.models import CsvUpload, GenerateRequest, PreviewRequest, Supervisor
-from app.pdf import PdfError, docx_to_pdf, soffice_path
+from app.pdf import docx_to_pdf, soffice_path
 from app.validators import is_valid_tc, mask_phone, mask_tc, normalize_phone
 
 TEMPLATE_DIR = ROOT / "templates"
 INFO_NAME = "Etkinlik-Bilgilendirme-Formu"
 SIGN_NAME = "Etkinlik-Imza-Formu"
-ZIP_NAME = "etkinlik-evraklari.zip"
+DILEKCE_NAME = "Dilekçe"
 
 
 @dataclass(frozen=True)
@@ -107,7 +105,7 @@ def preview(req: PreviewRequest, club: ClubConfig) -> dict:
 
 
 DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-MIME = {"zip": "application/zip", "docx": DOCX_MIME, "pdf": "application/pdf"}
+MIME = {"docx": DOCX_MIME, "pdf": "application/pdf"}
 
 
 class PdfUnavailable(RuntimeError):
@@ -119,7 +117,6 @@ class GeneratedFile:
     data: bytes
     filename: str  # sunucu tarafından üretilir, kullanıcı girdisi içermez
     media_type: str
-    notes: tuple[str, ...] = ()
 
 
 def _normalise_supervisor(req: GenerateRequest) -> GenerateRequest:
@@ -133,53 +130,36 @@ def _normalise_supervisor(req: GenerateRequest) -> GenerateRequest:
 def generate(
     req: GenerateRequest, club: ClubConfig, templates: Templates, enable_pdf: bool
 ) -> GeneratedFile:
-    """Build the requested output entirely in memory.
+    """Build the requested document entirely in memory.
 
-    ``output`` is ``zip`` (both forms + PDFs when possible + speaker CVs) or a single
-    document as ``bilgilendirme_docx|pdf`` / ``imza_docx|pdf``.
+    ``output`` is ``<kind>_<fmt>``: kind ``dilekce`` (both forms in one file; the PDF also
+    contains the speaker CVs), ``bilgilendirme`` or ``imza``; fmt ``docx`` or ``pdf``.
     """
     req = _normalise_supervisor(req)
-    output = req.output
-
-    if output.endswith("_pdf") and not pdf_available(enable_pdf):
+    kind, fmt = req.output.rsplit("_", 1)
+    if fmt == "pdf" and not pdf_available(enable_pdf):
         raise PdfUnavailable("Bu sunucuda PDF üretimi kullanılamıyor; Word (.docx) seçin.")
 
-    if output != "zip":
-        kind, fmt = output.split("_")
-        if kind == "bilgilendirme":
-            name, doc = INFO_NAME, fill_info_form(templates.info, req.event, club)
-        else:
-            result = _parse(req)
-            participants = result.participants if result else []
-            name = SIGN_NAME
-            doc = fill_signature_form(templates.signature, req.event, club, participants)
-        data = docx_to_pdf({name: doc})[name] if fmt == "pdf" else doc
-        return GeneratedFile(data, f"{name}.{fmt}", MIME[fmt])
+    info = sign = None
+    if kind in ("bilgilendirme", "dilekce"):
+        info = fill_info_form(templates.info, req.event, club)
+    if kind in ("imza", "dilekce"):
+        result = _parse(req)
+        participants = result.participants if result else []
+        sign = fill_signature_form(templates.signature, req.event, club, participants)
 
-    result = _parse(req)
-    participants = result.participants if result else []
-    cvs, _ = collect_cvs(req.event.konusmacilar)
-    docs = {
-        INFO_NAME: fill_info_form(templates.info, req.event, club),
-        SIGN_NAME: fill_signature_form(templates.signature, req.event, club, participants),
-    }
-    notes: list[str] = []
-    pdfs: dict[str, bytes] = {}
-    if pdf_available(enable_pdf):
-        try:
-            pdfs = docx_to_pdf(docs)
-        except PdfError:
-            notes.append("pdf-failed")
+    if kind == "dilekce":
+        name, doc = DILEKCE_NAME, merge_docx(info, sign)
+    elif kind == "bilgilendirme":
+        name, doc = INFO_NAME, info
+    else:
+        name, doc = SIGN_NAME, sign
 
-    buf = io.BytesIO()
-    with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as z:
-        for name, data in docs.items():
-            z.writestr(f"{name}.docx", data)
-        for name, data in pdfs.items():
-            z.writestr(f"{name}.pdf", data)
-        for name, data in cvs:
-            z.writestr(name, data)
-    return GeneratedFile(buf.getvalue(), ZIP_NAME, MIME["zip"], tuple(notes))
+    if fmt == "docx":
+        return GeneratedFile(doc, f"{name}.docx", MIME["docx"])
+    if kind == "dilekce":
+        return GeneratedFile(dilekce_pdf(doc, req.event.konusmacilar), f"{name}.pdf", MIME["pdf"])
+    return GeneratedFile(docx_to_pdf({name: doc})[name], f"{name}.pdf", MIME["pdf"])
 
 
 def pdf_available(enable_pdf: bool) -> bool:

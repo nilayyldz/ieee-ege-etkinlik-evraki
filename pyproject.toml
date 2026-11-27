@@ -16,6 +16,8 @@ dependencies = [
   "pyyaml>=6.0,<7",
   "itsdangerous>=2.2,<3",
   "tzdata>=2024.1",
+  "pypdf>=5.1,<8",  # dilekçe PDF birleştirme
+  "pillow>=11,<14",  # ekran görüntüsü özgeçmişleri PDF sayfasına çevirme
 ]
 
 [project.optional-dependencies]
@@ -27,7 +29,6 @@ dev = [
   "bandit>=1.7",
   "pip-audit>=2.7",
   "pre-commit>=3.7",
-  "pillow>=10",  # yalnızca scripts/make_mascots.py için
 ]
 
 [tool.setuptools]

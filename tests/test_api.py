@@ -3,7 +3,6 @@ import io
 import json
 import logging
 import random
-import zipfile
 
 import pytest
 from fakes import fake_participants, fake_tc, participants_csv
@@ -223,23 +222,26 @@ def _generate(client, headers, **kw):
     return client.post("/api/generate", json=payload, headers=headers)
 
 
-def test_generate_zip(client):
+def test_generate_dilekce_word(client):
     headers = login(client)
     rows = fake_participants(31)
     r = _generate(client, headers, csv=csv_upload(participants_csv(rows)), sort_by_name=True)
     assert r.status_code == 200
-    assert r.headers["content-type"] == "application/zip"
+    assert "wordprocessingml" in r.headers["content-type"]
     assert r.headers["cache-control"].startswith("no-store")
-    assert 'filename="etkinlik-evraklari.zip"' in r.headers["content-disposition"]
-    z = zipfile.ZipFile(io.BytesIO(r.content))
-    assert sorted(z.namelist()) == [
-        "Etkinlik-Bilgilendirme-Formu.docx",
-        "Etkinlik-Imza-Formu.docx",
-    ]
-    sign = open_docx(z.read("Etkinlik-Imza-Formu.docx"))
-    text = "\n".join(c.text for t in sign.tables for row in t.rows for c in row.cells)
+    cd = r.headers["content-disposition"]
+    assert 'filename="Dilekce.docx"' in cd and "filename*=UTF-8''Dilek%C3%A7e.docx" in cd
+    doc = open_docx(r.content)
+    assert len(doc.sections) == 2  # dikey bilgilendirme + yatay katılım formu
+    text = " ".join(c.text for t in doc.tables for row in t.rows for c in row.cells)
+    assert "BİLGİLENDİRME FORMU" in text
     for p in rows:
         assert p["tc"] in text
+
+
+def info_from(r):
+    """Bilgilendirme formu = birleşik belgenin ilk tabloları."""
+    return open_docx(r.content)
 
 
 @pytest.mark.parametrize("index", range(5))
@@ -247,9 +249,7 @@ def test_generate_each_member(client, club, index):
     headers = login(client)
     r = _generate(client, headers, event={"yk_index": index})
     assert r.status_code == 200
-    z = zipfile.ZipFile(io.BytesIO(r.content))
-    info = open_docx(z.read("Etkinlik-Bilgilendirme-Formu.docx"))
-    right = info.tables[4].rows[0].cells[1].text
+    right = info_from(r).tables[4].rows[0].cells[1].text
     assert club.yonetim_kurulu[index].ad in right
 
 
@@ -266,10 +266,7 @@ def test_generate_supervisor_invalid_tc_still_generates(client):
         event={"gozetmen_var": True, "gozetmen": {"tc": "12345678901", "telefon": "05000000044"}},
     )
     assert r.status_code == 200
-    info = open_docx(
-        zipfile.ZipFile(io.BytesIO(r.content)).read("Etkinlik-Bilgilendirme-Formu.docx")
-    )
-    paras = [p.text for p in info.paragraphs]
+    paras = [p.text for p in info_from(r).paragraphs]
     assert "TC Kimlik No.: 12345678901" in paras
     assert "Telefon No.: +90 500 000 00 44" in paras
 
@@ -287,8 +284,8 @@ def test_validation_error_does_not_echo_input(client):
 def test_formula_injection_not_in_output(client):
     headers = login(client)
     data = 'Ad Soyad,Öğrenci No,Telefon\n=HYPERLINK("http://x"),1,+90 500 000 00 01\n@SUM(A1),2,\n'
-    r = _generate(client, headers, csv=csv_upload(data.encode()))
-    sign = open_docx(zipfile.ZipFile(io.BytesIO(r.content)).read("Etkinlik-Imza-Formu.docx"))
+    r = _generate(client, headers, csv=csv_upload(data.encode()), output="imza_docx")
+    sign = open_docx(r.content)
     cells = [c.text for t in sign.tables[1:] for row in t.rows for c in row.cells]
     assert not any(c.startswith(("=", "@", "-")) for c in cells)
     assert "+90 500 000 00 01" in cells  # telefon normalize edilir

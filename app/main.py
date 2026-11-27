@@ -11,6 +11,7 @@ import re
 import traceback
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
 from fastapi import FastAPI, HTTPException, Request
@@ -55,6 +56,12 @@ class LoginBody(BaseModel):
 class PurposeBody(BaseModel):
     etkinlik_adi: str = ""
     yer: str = ""
+
+
+def content_disposition(filename: str) -> str:
+    """ASCII fallback + RFC 5987 UTF-8 name (``Dilekçe.pdf``). Names are server-made."""
+    ascii_name = filename.translate(str.maketrans("çğıöşüÇĞİÖŞÜ", "cgiosuCGIOSU"))
+    return f"attachment; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(filename)}"
 
 
 def _safe_errors(exc: ValidationError | RequestValidationError) -> list[dict]:
@@ -262,9 +269,7 @@ def create_app(
             raise HTTPException(
                 status_code=502, detail="PDF dönüşümü başarısız oldu; Word (.docx) deneyin."
             ) from None
-        headers = {"Content-Disposition": f'attachment; filename="{result.filename}"'}
-        if result.notes:
-            headers["X-Evrak-Notes"] = ",".join(result.notes)
+        headers = {"Content-Disposition": content_disposition(result.filename)}
         return Response(result.data, media_type=result.media_type, headers=headers)
 
     return app
