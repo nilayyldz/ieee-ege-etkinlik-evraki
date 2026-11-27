@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Etkinlik Evrakı</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <div>
+        <h1>Etkinlik Evrakı</h1>
+        <p class="sub" id="club-name">SKS bilgilendirme ve katılım formları</p>
+      </div>
+      <button type="button" id="logout" class="btn ghost" hidden>Çıkış</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div id="alerts" aria-live="polite"></div>
+
+    <!-- Giriş -->
+    <section id="login-view" class="card narrow" hidden>
+      <h2>Giriş</h2>
+      <form id="login-form" autocomplete="off">
+        <label for="password">Şifre</label>
+        <input id="password" name="password" type="password" required autocomplete="current-password">
+        <button type="submit" class="btn primary">Giriş yap</button>
+      </form>
+    </section>
+
+    <!-- Ana form -->
+    <form id="event-form" hidden novalidate autocomplete="off">
+      <section class="card">
+        <h2>Etkinlik bilgileri</h2>
+        <div class="grid">
+          <div class="field">
+            <label for="etkinlik_adi">Etkinlik adı *</label>
+            <input id="etkinlik_adi" name="etkinlik_adi" maxlength="200" required>
+          </div>
+          <div class="field">
+            <label for="etkinlik_turu">Etkinlik türü</label>
+            <input id="etkinlik_turu" name="etkinlik_turu" maxlength="120" placeholder="Konferans, atölye…">
+          </div>
+          <div class="field">
+            <label for="il">İl</label>
+            <input id="il" name="il" maxlength="120" value="İzmir">
+          </div>
+          <div class="field">
+            <label for="ilce">İlçe</label>
+            <input id="ilce" name="ilce" maxlength="120" placeholder="Bornova">
+          </div>
+          <div class="field">
+            <span class="label">Kampüs</span>
+            <div class="segmented" role="radiogroup">
+              <label><input type="radio" name="kampus" value="ici" checked> İçi</label>
+              <label><input type="radio" name="kampus" value="disi"> Dışı</label>
+            </div>
+          </div>
+          <div class="field">
+            <span class="label">Afiş</span>
+            <div class="segmented" role="radiogroup">
+              <label><input type="radio" name="afis" value="1"> Var</label>
+              <label><input type="radio" name="afis" value="0" checked> Yok</label>
+            </div>
+          </div>
+          <div class="field span-2">
+            <label for="yer">Etkinlik yeri *</label>
+            <input id="yer" name="yer" maxlength="200" required placeholder="Mühendislik Fakültesi Konferans Salonu">
+          </div>
+          <div class="field">
+            <label for="baslama_tarihi">Başlama tarihi *</label>
+            <input id="baslama_tarihi" name="baslama_tarihi" type="date" required>
+          </div>
+          <div class="field">
+            <label for="baslama_saati">Başlama saati</label>
+            <input id="baslama_saati" name="baslama_saati" type="time">
+          </div>
+          <div class="field">
+            <label for="bitis_tarihi">Bitiş tarihi</label>
+            <input id="bitis_tarihi" name="bitis_tarihi" type="date">
+          </div>
+          <div class="field">
+            <label for="bitis_saati">Bitiş saati</label>
+            <input id="bitis_saati" name="bitis_saati" type="time">
+          </div>
+          <p class="hint span-2">Bilgilendirme formuna yalnızca tarihler yazılır; saatler katılım formundaki “Yeri/Saati” alanına girer.</p>
+          <div class="field span-2">
+            <label for="ulasim_konaklama">Ulaşım ve konaklama bilgisi</label>
+            <input id="ulasim_konaklama" name="ulasim_konaklama" maxlength="300">
+          </div>
+          <div class="field span-2">
+            <label for="amac">Amaç / içerik</label>
+            <textarea id="amac" name="amac" rows="4" maxlength="3000"></textarea>
+            <p class="hint">Boş bırakılırsa şu metin kullanılır: <span id="amac-preview" class="quote">—</span></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Konuşmacılar</h2>
+          <button type="button" id="add-speaker" class="btn ghost">+ Konuşmacı ekle</button>
+        </div>
+        <div id="speakers"></div>
+        <p class="hint" id="no-speakers">Konuşmacı yok.</p>
+      </section>
+
+      <section class="card">
+        <h2>Dilekçe</h2>
+        <div class="grid">
+          <div class="field">
+            <label for="dilekce_tarihi">Dilekçe tarihi *</label>
+            <input id="dilekce_tarihi" name="dilekce_tarihi" type="date" required>
+          </div>
+          <div class="field">
+            <label for="yk_index">İmzalayan YK üyesi *</label>
+            <select id="yk_index" name="yk_index" required></select>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Gözetmen</h2>
+          <label class="switch">
+            <input type="checkbox" id="gozetmen_var" name="gozetmen_var">
+            <span>Gözetmen var mı?</span>
+          </label>
+        </div>
+        <div id="gozetmen-fields" class="grid" hidden>
+          <p class="hint span-2">Alanların hiçbiri zorunlu değil; boş bırakılanlar çıktıda elle doldurulacak boş çizgi olarak basılır.</p>
+          <div class="field span-2">
+            <label for="g_ad">Ad Soyad</label>
+            <input id="g_ad" maxlength="120" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="g_tel">Telefon</label>
+            <input id="g_tel" maxlength="25" inputmode="tel" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="g_tc">TC Kimlik No</label>
+            <input id="g_tc" maxlength="11" inputmode="numeric" autocomplete="off">
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Katılımcılar (isteğe bağlı)</h2>
+        <p class="hint">Google Forms yanıtlarının CSV dosyası. Dosya sunucuda saklanmaz; yalnızca bu istek için bellekte işlenir. CSV yüklenmezse boş satırlı katılım formu üretilir.</p>
+        <div class="grid">
+          <div class="field span-2">
+            <label for="csv">CSV dosyası</label>
+            <input id="csv" type="file" accept=".csv,text/csv">
+          </div>
+          <label class="check span-2"><input type="checkbox" id="sort_by_name"> İsme göre sırala</label>
+        </div>
+        <div id="mapping" hidden>
+          <h3>Sütun eşleştirme</h3>
+          <p class="hint">Otomatik eşleşmeyen sütunları buradan seçebilirsiniz.</p>
+          <div id="mapping-fields" class="grid"></div>
+        </div>
+      </section>
+
+      <div class="actions">
+        <button type="button" id="preview-btn" class="btn">Önizle</button>
+        <button type="submit" id="generate-btn" class="btn primary" disabled>Belgeleri indir (.zip)</button>
+      </div>
+
+      <section id="preview" class="card" hidden>
+        <h2>Önizleme</h2>
+        <p id="preview-summary"></p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>#</th><th>Öğrenci No</th><th>TC (maskeli)</th><th>Ad Soyad</th><th>Fakülte/Bölüm</th><th>Telefon (maskeli)</th></tr></thead>
+            <tbody id="preview-rows"></tbody>
+          </table>
+        </div>
+      </section>
+    </form>
+  </main>
+
+  <footer class="wrap foot">
+    Kişisel veriler sunucuda saklanmaz. Tarayıcıda yalnızca kişisel olmayan etkinlik alanları hatırlanır.
+  </footer>
+
+  <template id="speaker-tpl">
+    <div class="speaker grid">
+      <div class="field"><label>Unvan, Ad Soyad</label><input data-k="unvan_ad" maxlength="120"></div>
+      <div class="field"><label>Görev / Kurum</label><input data-k="gorev_kurum" maxlength="300"></div>
+      <div class="field"><label>GSM / E-posta</label><input data-k="iletisim" maxlength="300"></div>
+      <div class="field end"><button type="button" class="btn ghost danger remove">Kaldır</button></div>
+    </div>
+  </template>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
