@@ -38,7 +38,18 @@
 
     <!-- Ana form -->
     <form id="event-form" hidden novalidate autocomplete="off">
-      <img class="peek" src="/static/img/icarus-peek.webp" alt="" width="230" height="86">
+      <section class="hero">
+        <img class="hero-mascot" src="/static/img/icarus.webp" alt="IEEE Ege maskotu Icarus" width="150" height="150">
+        <div>
+          <h2>Merhaba, etkinlik evraklarını birlikte hazırlayalım!</h2>
+          <p>Formu doldur, en alttan <strong>Dilekçe</strong>'yi indir: bilgilendirme formu, katılım listesi ve konuşmacı özgeçmişleri tek dosyada.</p>
+          <ol class="hero-steps">
+            <li>Etkinliği anlat</li>
+            <li>Konuşmacıları ve katılımcıları ekle</li>
+            <li>Dilekçeyi indir, yazdır</li>
+          </ol>
+        </div>
+      </section>
 
       <section class="card" id="sec-etkinlik">
         <img class="mascot" src="/static/img/not.webp" alt="" width="84" height="84">
@@ -101,8 +112,8 @@
           </div>
           <div class="field span-2">
             <label for="amac">Amaç / içerik</label>
-            <textarea id="amac" name="amac" rows="4" maxlength="3000"></textarea>
-            <p class="hint">Boş bırakılırsa şu metin kullanılır: <span id="amac-preview" class="quote">—</span></p>
+            <textarea id="amac" name="amac" rows="4" maxlength="3000" placeholder="Etkinlik adı ve yeri girilince metin otomatik yazılır."></textarea>
+            <p class="hint">Metin etkinlik adı ve yerine göre otomatik yazılır; dilediğiniz gibi düzenleyebilirsiniz. <button type="button" id="amac-reset" class="linkbtn" hidden>↺ Otomatik metne dön</button></p>
           </div>
         </div>
       </section>
@@ -110,7 +121,7 @@
       <section class="card" id="sec-konusmaci">
         <img class="mascot" src="/static/img/konusmaci.webp" alt="" width="84" height="84">
         <h2><span class="step">2</span> Konuşmacılar</h2>
-        <p class="hint">Ege Üniversitesi dışından gelen konuşmacılar için özgeçmiş (CV) gerekir: PDF, Word ya da ekran görüntüsü (en fazla 5 MB). Özgeçmişler zip içindeki <em>Ozgecmisler</em> klasörüne eklenir.</p>
+        <p class="hint">Ege Üniversitesi dışından gelen konuşmacılar için özgeçmiş (CV) gerekir: PDF, Word (.docx) ya da ekran görüntüsü, en fazla 5 MB. Özgeçmişler <strong>Dilekçe PDF</strong>'inin sonuna eklenir.</p>
         <div id="speakers"></div>
         <div class="empty" id="no-speakers">Henüz konuşmacı yok.</div>
         <button type="button" id="add-speaker" class="btn ghost block-mobile">+ Konuşmacı ekle</button>
@@ -186,32 +197,43 @@
       <section class="card download" id="sec-indir">
         <img class="mascot" src="/static/img/ucak.webp" alt="" width="84" height="84">
         <h2><span class="step">6</span> Belgeleri indir</h2>
-        <p class="hint" id="pdf-hint"></p>
-        <div class="dl-grid">
-          <div class="dl-item">
-            <span class="dl-name">Bilgilendirme formu</span>
-            <div class="dl-buttons">
-              <button type="button" class="btn" data-output="bilgilendirme_pdf">PDF</button>
-              <button type="button" class="btn" data-output="bilgilendirme_docx">Word</button>
-            </div>
+        <div class="dl-main">
+          <div>
+            <span class="dl-name">Dilekçe <small>(hepsi tek dosyada)</small></span>
+            <p class="hint">Bilgilendirme formu + katılım formu. PDF'e konuşmacı özgeçmişleri de eklenir.</p>
           </div>
-          <div class="dl-item">
-            <span class="dl-name">Katılım (imza) formu</span>
-            <div class="dl-buttons">
-              <button type="button" class="btn" data-output="imza_pdf">PDF</button>
-              <button type="button" class="btn" data-output="imza_docx">Word</button>
-            </div>
+          <div class="dl-buttons">
+            <button type="button" class="btn primary" data-output="dilekce_pdf">PDF indir</button>
+            <button type="button" class="btn" data-output="dilekce_docx">Word indir</button>
           </div>
         </div>
-        <button type="button" class="btn primary block" data-output="zip">Hepsini tek dosyada indir (.zip)</button>
-        <p class="hint center">Zip; iki formu (Word + varsa PDF) ve konuşmacı özgeçmişlerini içerir.</p>
+        <p class="hint" id="pdf-hint"></p>
+        <details class="dl-more">
+          <summary>Formları ayrı ayrı indir</summary>
+          <div class="dl-grid">
+            <div class="dl-item">
+              <span class="dl-name">Bilgilendirme formu</span>
+              <div class="dl-buttons">
+                <button type="button" class="btn" data-output="bilgilendirme_pdf">PDF</button>
+                <button type="button" class="btn" data-output="bilgilendirme_docx">Word</button>
+              </div>
+            </div>
+            <div class="dl-item">
+              <span class="dl-name">Katılım (imza) formu</span>
+              <div class="dl-buttons">
+                <button type="button" class="btn" data-output="imza_pdf">PDF</button>
+                <button type="button" class="btn" data-output="imza_docx">Word</button>
+              </div>
+            </div>
+          </div>
+        </details>
       </section>
     </form>
   </main>
 
   <!-- Mobil: alttaki kısayol çubuğu -->
   <div class="mobile-bar" id="mobile-bar" hidden>
-    <a href="#sec-indir" class="btn primary block">Belgeleri indir ↓</a>
+    <a href="#sec-indir" class="btn primary block">Dilekçeyi indir ↓</a>
   </div>
 
   <!-- Hazırlanıyor -->
@@ -239,8 +261,8 @@
         <div class="field span-2"><label>GSM / E-posta</label><input data-k="iletisim" maxlength="300"></div>
         <label class="check span-2"><input type="checkbox" class="ege"> Ege Üniversitesi mensubu (CV gerekmez)</label>
         <label class="dropzone small span-2 cv-zone">
-          <input type="file" class="cv" accept=".pdf,.doc,.docx,image/*">
-          <span class="dz-title cv-label">Özgeçmiş ekle (PDF, Word veya görsel)</span>
+          <input type="file" class="cv" accept=".pdf,.docx,image/png,image/jpeg,image/webp">
+          <span class="dz-title cv-label">Özgeçmiş ekle (PDF, Word veya ekran görüntüsü)</span>
         </label>
       </div>
     </div>

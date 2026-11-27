@@ -14,12 +14,12 @@
   ];
   const MAX_CSV_BYTES = 2 * 1024 * 1024;
   const MAX_CV_BYTES = 5 * 1024 * 1024;
-  const CV_EXT = /\.(pdf|docx?|png|jpe?g|webp|heic|heif)$/i;
+  const CV_EXT = /\.(pdf|docx|png|jpe?g|webp)$/i;
   const IMG = (name) => `/static/img/${name}`;
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
-  const state = { csrf: "", csv: null, mapping: {}, previewed: false, pdf: false };
+  const state = { csrf: "", csv: null, mapping: {}, previewed: false, pdf: false, amacTouched: false };
 
   // ---------------------------------------------------------------- yardımcılar
   function el(tag, text, cls) {
@@ -113,6 +113,7 @@
   function saveNonPersonal() {
     const data = {};
     PERSISTED.forEach((k) => { data[k] = fieldValue(k); });
+    if (!state.amacTouched) data.amac = "";  // otomatik metin saklanmaz, yeniden üretilir
     safeStorage((s) => s.setItem(STORAGE_KEY, JSON.stringify(data)));
   }
 
@@ -122,6 +123,8 @@
     try {
       const data = JSON.parse(raw);
       PERSISTED.forEach((k) => setFieldValue(k, data[k]));
+      state.amacTouched = Boolean(data.amac);
+      $("#amac-reset").hidden = !state.amacTouched;
     } catch (_) { /* bozuk kayıt: yok say */ }
   }
 
@@ -184,9 +187,9 @@
       const file = e.target.files[0];
       node._cvFile = null;
       zone.classList.remove("has-file");
-      label.textContent = "Özgeçmiş ekle (PDF, Word veya görsel)";
+      label.textContent = "Özgeçmiş ekle (PDF, Word veya ekran görüntüsü)";
       if (!file) return;
-      if (!CV_EXT.test(file.name)) { showAlert("error", "Özgeçmiş PDF, Word (.doc/.docx) veya görsel olmalı."); e.target.value = ""; return; }
+      if (!CV_EXT.test(file.name)) { showAlert("error", "Özgeçmiş PDF, Word (.docx) veya ekran görüntüsü (PNG/JPG) olmalı."); e.target.value = ""; return; }
       if (file.size > MAX_CV_BYTES) { showAlert("error", "Özgeçmiş dosyası en fazla 5 MB olabilir."); e.target.value = ""; return; }
       node._cvFile = file;
       zone.classList.add("has-file");
@@ -208,13 +211,14 @@
   function schedulePurpose() {
     clearTimeout(purposeTimer);
     purposeTimer = setTimeout(async () => {
+      if (state.amacTouched) return;  // kullanıcı metni kendisi düzenlediyse dokunma
       const adi = fieldValue("etkinlik_adi").trim();
       const yer = fieldValue("yer").trim();
-      if (!adi || !yer) { $("#amac-preview").textContent = "—"; return; }
+      if (!adi || !yer) { $("#amac").value = ""; return; }
       try {
         const res = await api("POST", "/api/purpose", { etkinlik_adi: adi, yer });
-        $("#amac-preview").textContent = (await res.json()).amac || "—";
-      } catch (_) { /* önizleme kritik değil */ }
+        if (!state.amacTouched) $("#amac").value = (await res.json()).amac || "";
+      } catch (_) { /* otomatik metin kritik değil */ }
     }, 400);
   }
 
@@ -295,7 +299,10 @@
 
   // ---------------------------------------------------------------- indirme
   function filenameFrom(res, fallback) {
-    const m = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") || "");
+    const cd = res.headers.get("Content-Disposition") || "";
+    const utf8 = /filename\*=UTF-8''([^;]+)/.exec(cd);
+    if (utf8) { try { return decodeURIComponent(utf8[1]); } catch (_) { /* düz ada dön */ } }
+    const m = /filename="([^"]+)"/.exec(cd);
     return m ? m[1] : fallback;
   }
 
@@ -332,8 +339,10 @@
       const name = filenameFrom(res, "etkinlik-evraki");
       saveBlob(await res.blob(), name);
       const notes = [];
-      if ((res.headers.get("X-Evrak-Notes") || "").includes("pdf-failed")) notes.push("PDF dönüşümü başarısız oldu; yalnızca Word dosyaları eklendi.");
-      if (output === "zip" || output.startsWith("bilgilendirme")) notes.push(...missingCvWarnings());
+      if (output.startsWith("dilekce") || output.startsWith("bilgilendirme")) notes.push(...missingCvWarnings());
+      if (output === "dilekce_docx" && $$("#speakers .speaker").some((r) => r._cvFile)) {
+        notes.push("Word dilekçeye özgeçmişler eklenmez; özgeçmişler için PDF dilekçeyi kullanın.");
+      }
       showAlert("ok", `Hazır! ${name} indirildi.`, notes);
       saveNonPersonal();
     } catch (err) {
@@ -400,8 +409,8 @@
       if (!state.pdf) b.title = "Sunucuda PDF üretimi kapalı";
     });
     $("#pdf-hint").textContent = state.pdf
-      ? "Telefondan doğrudan yazdırmak için PDF'i seçin."
-      : "Bu sunucuda PDF üretimi kapalı; Word (.docx) olarak indirebilirsiniz.";
+      ? "Telefondan doğrudan yazdırmak için PDF'i seçin. Değişiklik yapmak isterseniz Word'ü indirin."
+      : "Bu sunucuda PDF üretimi kapalı; şimdilik Word (.docx) olarak indirebilirsiniz.";
     if (cfg.warnings.length) showAlert("warn", cfg.using_example ? "Örnek yapılandırma kullanılıyor" : "Yapılandırma uyarıları", cfg.warnings);
     $("#login-view").hidden = true;
     $("#event-form").hidden = false;
@@ -435,6 +444,17 @@
     $$("[data-output]").forEach((b) => b.addEventListener("click", () => download(b.dataset.output)));
     $("#event-form").addEventListener("submit", (e) => e.preventDefault());
     ["etkinlik_adi", "yer"].forEach((id) => $(`#${id}`).addEventListener("input", schedulePurpose));
+    $("#amac").addEventListener("input", (e) => {
+      state.amacTouched = e.target.value.trim() !== "";
+      $("#amac-reset").hidden = !state.amacTouched;
+      if (!state.amacTouched) schedulePurpose();
+    });
+    $("#amac-reset").addEventListener("click", () => {
+      state.amacTouched = false;
+      $("#amac-reset").hidden = true;
+      saveNonPersonal();
+      schedulePurpose();
+    });
     $("#event-form").addEventListener("change", (e) => {
       if (PERSISTED.includes(e.target.name)) saveNonPersonal();
     });
