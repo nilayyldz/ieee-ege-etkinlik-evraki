@@ -34,7 +34,9 @@ FAKE_TC_PREFIX = "100000"
 ALLOWED_PHONE_LITERALS = {"0532.5323200"}
 FORBIDDEN_FILES = {"config/yk.yaml", ".env"}
 NAME_CHECK_EXEMPT = {"LICENSE"}  # telif sahibinin adı burada bilinçli olarak yer alır
-BINARY_SUFFIXES = {".png", ".jpg", ".jpeg", ".gif", ".ico", ".pdf", ".zip", ".woff", ".woff2"}
+BINARY_SUFFIXES = {
+    ".png", ".jpg", ".jpeg", ".gif", ".ico", ".webp", ".pdf", ".zip", ".woff", ".woff2",
+}
 
 
 def tc_checksum_ok(s: str) -> bool:
