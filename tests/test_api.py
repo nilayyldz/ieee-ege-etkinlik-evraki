@@ -450,3 +450,11 @@ def test_unhandled_error_is_generic_and_logged_without_message(club, log_stream,
     assert tc not in r.text and "secret" not in r.text
     assert tc not in log_stream.getvalue()
     assert "RuntimeError" in log_stream.getvalue()
+
+
+def test_config_from_environment_variable(fake_yaml):
+    app = create_app(make_settings(password=None, config_yaml=fake_yaml))
+    with TestClient(app) as c:
+        data = c.get("/api/config").json()
+    assert data["using_example"] is False
+    assert data["topluluk_adi"] == "IEEE EGE ÖĞRENCİ TOPLULUĞU"

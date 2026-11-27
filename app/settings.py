@@ -32,6 +32,7 @@ class Settings:
     force_https: bool
     enable_pdf: bool
     config_path: Path | None
+    config_yaml: str | None = None
     max_body_bytes: int = 4 * 1024 * 1024
     session_max_age: int = 8 * 3600
 
@@ -68,4 +69,5 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         force_https=_flag(env, "FORCE_HTTPS", production),
         enable_pdf=_flag(env, "ENABLE_PDF", True),
         config_path=Path(cfg) if cfg else None,
+        config_yaml=env.get("YK_CONFIG_YAML") or None,
     )

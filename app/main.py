@@ -19,7 +19,7 @@ from pydantic import BaseModel, ValidationError
 from starlette.middleware.sessions import SessionMiddleware
 
 from app import log_filter
-from app.config_loader import ClubConfig, ConfigError, load_config
+from app.config_loader import ClubConfig, ConfigError, load_config, parse_config
 from app.csv_import import CsvError
 from app.fill_info_form import default_purpose
 from app.models import EventForm, GenerateRequest, PreviewRequest
@@ -73,7 +73,11 @@ def create_app(
     log_filter.install()
     if club is None:
         try:
-            club = load_config(settings.config_path)
+            club = (
+                parse_config(settings.config_yaml)
+                if settings.config_yaml
+                else load_config(settings.config_path)
+            )
         except ConfigError:
             logger.error("Yapılandırma geçersiz; config/yk.yaml dosyasını kontrol edin.")
             raise
