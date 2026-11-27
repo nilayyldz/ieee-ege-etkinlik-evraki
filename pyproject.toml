@@ -49,6 +49,7 @@ ignore = ["RUF001", "RUF002", "RUF003"]  # Türkçe karakterler bilinçli kullan
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 addopts = "-q"
 
 [tool.bandit]
