@@ -33,7 +33,8 @@ class Settings:
     enable_pdf: bool
     config_path: Path | None
     config_yaml: str | None = None
-    max_body_bytes: int = 4 * 1024 * 1024
+    # CSV (2 MB) + konuşmacı özgeçmişleri (toplam 15 MB) base64 ile ~%33 büyür.
+    max_body_bytes: int = 24 * 1024 * 1024
     session_max_age: int = 8 * 3600
 
     @property

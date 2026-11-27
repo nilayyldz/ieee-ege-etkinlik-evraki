@@ -22,6 +22,8 @@ Long = Annotated[str, StringConstraints(strip_whitespace=True, max_length=3000)]
 Required = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 
 MAX_SPEAKERS = 10
+MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024
+MAX_ATTACHMENT_B64 = (MAX_ATTACHMENT_BYTES * 4) // 3 + 8
 
 
 class _Base(BaseModel):
@@ -33,10 +35,24 @@ class _Base(BaseModel):
         return clean_text(v) if isinstance(v, str) else v
 
 
+class Attachment(_Base):
+    """A file sent as base64 inside the JSON body (kept in memory only)."""
+
+    filename: Short
+    content_b64: Annotated[str, StringConstraints(max_length=MAX_ATTACHMENT_B64)]
+
+
 class Speaker(_Base):
     unvan_ad: Short = ""
     gorev_kurum: Medium = ""
     iletisim: Medium = ""
+    # Ege Üniversitesi mensubu değilse özgeçmiş (CV) eklenmesi gerekir.
+    ege_mensubu: bool = False
+    cv: Attachment | None = None
+
+    @property
+    def needs_cv(self) -> bool:
+        return not self.ege_mensubu
 
     def is_empty(self) -> bool:
         return not (self.unvan_ad or self.gorev_kurum or self.iletisim)
@@ -105,6 +121,9 @@ class CsvUpload(_Base):
     content_b64: Annotated[str, StringConstraints(max_length=3_000_000)]
 
 
+OUTPUTS = ("zip", "bilgilendirme_docx", "bilgilendirme_pdf", "imza_docx", "imza_pdf")
+
+
 FIELD_NAMES = ("ogrenci_no", "tc", "ad_soyad", "ad", "soyad", "bolum", "telefon")
 
 
@@ -113,6 +132,7 @@ class GenerateRequest(_Base):
     csv: CsvUpload | None = None
     mapping: dict[Literal[FIELD_NAMES], Short] = Field(default_factory=dict)  # type: ignore[valid-type]
     sort_by_name: bool = False
+    output: Literal[OUTPUTS] = "zip"  # type: ignore[valid-type]
 
 
 class PreviewRequest(_Base):

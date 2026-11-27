@@ -89,11 +89,17 @@ def _fill_speakers(doc: DocxDocument, speakers: list[Speaker]) -> None:
     du.set_cell_text(du.cell(t, 0, 1), f"Unvanı Adı Soyadı: {first.unvan_ad}")
     du.set_cell_text(du.cell(t, 0, 2), f"GSM No, E-posta Adresi: {first.iletisim}")
     du.set_cell_text(du.cell(t, 1, 1), first.gorev_kurum)
-    if len(speakers) == 1:
-        du.set_paragraph_text(note, "Özgeçmişi ektedir.")
-    else:
+    # Özgeçmiş yalnızca Ege Üniversitesi dışından gelen konuşmacılar için gerekir.
+    external = sum(1 for s in speakers if s.needs_cv)
+    parts = []
+    if external == 1:
+        parts.append("Özgeçmişi ektedir.")
+    elif external > 1:
+        parts.append("Özgeçmişleri ektedir.")
+    if len(speakers) > 1:
         others = "; ".join(f"{i}) {_speaker_line(s)}" for i, s in enumerate(speakers[1:], 2))
-        du.set_paragraph_text(note, f"Özgeçmişleri ektedir. Diğer katılımcılar: {others}")
+        parts.append(f"Diğer katılımcılar: {others}")
+    du.set_paragraph_text(note, " ".join(parts))
 
 
 def _fill_signatures(

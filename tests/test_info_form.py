@@ -191,3 +191,16 @@ def test_supervisor_on_filled_and_bold_labels(club):
     after = [e for e in doc.tables[4]._tbl.itersiblings()]
     texts = ["".join(t.text or "" for t in e.iter(qn("w:t"))) for e in after]
     assert any("Gözetmenlik" in t for t in texts)
+
+
+def test_cv_note_only_for_external_speakers(club):
+    internal = {"unvan_ad": "Doç. Dr. İç Konuşmacı", "gorev_kurum": "Ege Üniversitesi",
+                "ege_mensubu": True}
+    external = {"unvan_ad": "Dr. Dış Konuşmacı", "gorev_kurum": "Örnek Şirketi"}
+    _, doc = build(club, konusmacilar=[internal])
+    assert cell_obj(doc.tables[3], 2, 0).paragraphs[2].text == ""
+    _, doc = build(club, konusmacilar=[internal, external])
+    note = cell_text(doc.tables[3], 2, 0)
+    assert "Özgeçmişi ektedir." in note and "2) Dr. Dış Konuşmacı" in note
+    _, doc = build(club, konusmacilar=[external, external])
+    assert "Özgeçmişleri ektedir." in cell_text(doc.tables[3], 2, 0)
