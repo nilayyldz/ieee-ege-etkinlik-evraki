@@ -1,0 +1,189 @@
+"""Fill the "Etkinlik Bilgilendirme Formu" template.
+
+Template layout (python-docx indices):
+  T0  title: P0 "EGE ÜNİVERSİTESİ / SAĞLIK KÜLÜTR..." (typo fixed), P1 club title
+  T1  R0 il/ilçe/kampüs, R1 name, R2 place, R3 poster, R4 start/end, R5 transport
+  T2  R1 purpose paragraph + fixed "arz ederim" sentence
+  T3  speaker block
+  T4  signature table (left: advisor, right: club manager)
+After T4 the template has empty paragraphs and a second, landscape section that
+produces a blank page; both are removed.
+"""
+
+from __future__ import annotations
+
+import re
+
+from docx.document import Document as DocxDocument
+from docx.oxml.ns import qn
+
+from app import docx_utils as du
+from app.config_loader import ClubConfig, Person
+from app.models import EventForm, Speaker, Supervisor
+from app.text_tr import format_date, locative, tr_title, tr_upper
+
+DATE_RE = re.compile(r"[…\.]+/[…\.]+/[…\.]+")
+NAME_RE = re.compile(r"…{5,}")
+PHONE_PLACEHOLDER = "0532.5323200"
+MANAGER_PLACEHOLDER = "Topluluk Yöneticisi"
+BLANK = "……………………………"
+
+
+def default_purpose(event: EventForm, club: ClubConfig) -> str:
+    return (
+        f"Başkanlığımıza bağlı olarak çalışmalarını sürdüren {club.topluluk_adi_metin}, "
+        f"''{event.etkinlik_adi}'' etkinliğini {locative(event.yer)} "
+        "gerçekleştirmeyi planlamaktadır."
+    )
+
+
+def _event_title(event: EventForm) -> str:
+    title = f"''{event.etkinlik_adi}''"
+    return f"{title} ({event.etkinlik_turu})" if event.etkinlik_turu else title
+
+
+def _fill_title(doc: DocxDocument, club: ClubConfig) -> None:
+    c = du.cell(doc.tables[0], 0, 0)
+    p0, p1 = c.paragraphs[0], c.paragraphs[1]
+    du.replace_in_runs(p0, "KÜLÜTR", "KÜLTÜR")
+    du.set_paragraph_text(p1, f"{club.title_name} ETKİNLİK BİLGİLENDİRME FORMU")
+
+
+def _fill_details(doc: DocxDocument, event: EventForm) -> None:
+    t = doc.tables[1]
+    du.set_cell_text(du.cell(t, 0, 2), tr_upper(event.il or "İzmir"))
+    du.set_cell_text(du.cell(t, 0, 3), f"İLÇE: {tr_upper(event.ilce)}" if event.ilce else "İLÇE:")
+    du.set_cell_text(
+        du.cell(t, 0, 4),
+        "KAMPÜS İÇİ ETKİNLİK" if event.kampus == "ici" else "KAMPÜS DIŞI ETKİNLİK",
+    )
+    du.set_cell_text(du.cell(t, 1, 1), _event_title(event))
+    du.set_cell_text(du.cell(t, 2, 1), event.yer)
+    du.set_cell_text(
+        du.cell(t, 3, 1), "Var (Afiş resmi yazı ekindedir.)" if event.afis else "Yok"
+    )
+    # Bilgilendirme formuna yalnızca tarih yazılır (saat yok).
+    du.set_cell_text(du.cell(t, 4, 2), format_date(event.baslama_tarihi))
+    du.set_cell_text(du.cell(t, 4, 4), format_date(event.end_date))
+    if event.ulasim_konaklama:
+        du.set_cell_text(du.cell(t, 5, 1), event.ulasim_konaklama)
+
+
+def _fill_purpose(doc: DocxDocument, event: EventForm, club: ClubConfig) -> None:
+    c = du.cell(doc.tables[2], 1, 0)
+    du.set_paragraph_text(c.paragraphs[0], event.amac or default_purpose(event, club))
+
+
+def _speaker_line(s: Speaker) -> str:
+    return " – ".join(x for x in (s.unvan_ad, s.gorev_kurum, s.iletisim) if x)
+
+
+def _fill_speakers(doc: DocxDocument, speakers: list[Speaker]) -> None:
+    t = doc.tables[3]
+    note = du.cell(t, 2, 0).paragraphs[2]
+    if not speakers:
+        du.set_cell_text(du.cell(t, 1, 1), "")
+        du.set_paragraph_text(note, "")
+        return
+    first = speakers[0]
+    du.set_cell_text(du.cell(t, 0, 1), f"Unvanı Adı Soyadı: {first.unvan_ad}")
+    du.set_cell_text(du.cell(t, 0, 2), f"GSM No, E-posta Adresi: {first.iletisim}")
+    du.set_cell_text(du.cell(t, 1, 1), first.gorev_kurum)
+    if len(speakers) == 1:
+        du.set_paragraph_text(note, "Özgeçmişi ektedir.")
+    else:
+        others = "; ".join(f"{i}) {_speaker_line(s)}" for i, s in enumerate(speakers[1:], 2))
+        du.set_paragraph_text(note, f"Özgeçmişleri ektedir. Diğer katılımcılar: {others}")
+
+
+def _fill_signatures(
+    doc: DocxDocument, club: ClubConfig, manager: Person, petition_date: str
+) -> None:
+    left, right = du.row_cells(doc.tables[4].rows[0])
+    for c, name, title, phone in (
+        (left, club.danisman.unvan_ad, None, club.danisman.telefon),
+        (right, manager.ad, tr_title(manager.gorev), manager.telefon),
+    ):
+        width = du.cell_width_pt(c)
+        for p in c.paragraphs:
+            avail = (width - du.paragraph_indent_pt(p)) if width else None
+            if DATE_RE.search(p.text):
+                du.recentre_replace(p, DATE_RE, petition_date, avail)
+            elif NAME_RE.search(p.text):
+                du.recentre_replace(p, NAME_RE, name, avail)
+            elif PHONE_PLACEHOLDER in p.text:
+                du.recentre_replace(p, re.escape(PHONE_PLACEHOLDER), phone, avail)
+            elif title and MANAGER_PLACEHOLDER in p.text:
+                du.recentre_replace(p, re.escape(MANAGER_PLACEHOLDER), title, avail)
+
+
+def supervisor_paragraphs(sup: Supervisor) -> list:
+    def val(v: str) -> str:
+        return v if v else BLANK
+
+    return [
+        du.make_paragraph([("Gözetmenlik görevini üstleneceğim, uygundur.", True)],
+                          space_after_twips=60),
+        du.make_paragraph([("Gözetmen Ad Soyad: ", True), (val(sup.ad_soyad), False)],
+                          space_after_twips=60),
+        du.make_paragraph([("Telefon No.: ", True), (val(sup.telefon), False)],
+                          space_after_twips=60),
+        du.make_paragraph([("TC Kimlik No.: ", True), (val(sup.tc), False)],
+                          space_after_twips=60),
+        du.make_paragraph([("İmza:", True)]),
+    ]
+
+
+def _fix_trailing_layout(doc: DocxDocument, supervisor: Supervisor | None) -> None:
+    """Remove the blank second page and optionally add the supervisor block."""
+    body = doc.element.body
+    sig_tbl = doc.tables[4]._tbl
+    final_sectpr = body.find(qn("w:sectPr"))
+
+    # Portrait section definition is stored inside a paragraph after T4.
+    portrait = None
+    for el in list(sig_tbl.itersiblings()):
+        ppr = el.find(qn("w:pPr")) if el.tag == qn("w:p") else None
+        inner = ppr.find(qn("w:sectPr")) if ppr is not None else None
+        if inner is not None:
+            portrait = inner
+            ppr.remove(inner)
+    if portrait is not None and final_sectpr is not None:
+        type_el = portrait.find(qn("w:type"))
+        if type_el is not None:
+            portrait.remove(type_el)
+        body.replace(final_sectpr, portrait)
+        final_sectpr = portrait
+
+    # Drop the empty paragraphs after the signature table; keep one (Word requires a
+    # paragraph after a final table).
+    trailing = [el for el in sig_tbl.itersiblings() if el.tag == qn("w:p")]
+    for el in trailing[1:]:
+        if du.is_empty_paragraph(el):
+            body.remove(el)
+
+    if supervisor is not None:
+        anchor = sig_tbl
+        spacer = du.make_paragraph([("", False)], space_after_twips=0)
+        anchor.addnext(spacer)
+        anchor = spacer
+        for p in supervisor_paragraphs(supervisor):
+            anchor.addnext(p)
+            anchor = p
+
+
+def fill_info_form(
+    template: bytes, event: EventForm, club: ClubConfig
+) -> bytes:
+    if event.yk_index >= len(club.yonetim_kurulu):
+        raise ValueError("Seçilen yönetim kurulu üyesi bulunamadı.")
+    doc = du.load(template)
+    _fill_title(doc, club)
+    _fill_details(doc, event)
+    _fill_purpose(doc, event, club)
+    _fill_speakers(doc, event.konusmacilar)
+    _fill_signatures(
+        doc, club, club.yonetim_kurulu[event.yk_index], format_date(event.dilekce_tarihi)
+    )
+    _fix_trailing_layout(doc, event.gozetmen if event.gozetmen_var else None)
+    return du.save(doc)
