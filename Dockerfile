@@ -32,6 +32,8 @@ COPY templates ./templates
 # Yalnızca SAHTE örnek yapılandırma imaja girer; gerçek yk.yaml çalışma anında
 # (Secret File, volume veya YK_CONFIG_YAML ortam değişkeni) verilir.
 COPY config/yk.example.yaml ./config/yk.example.yaml
+# Demo modundaki "örnek listeyle dene" düğmesi için SAHTE katılımcı listesi
+COPY examples/katilimcilar.example.csv ./examples/katilimcilar.example.csv
 
 RUN useradd --system --uid 10001 --no-create-home appuser
 USER appuser

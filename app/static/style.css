@@ -70,6 +70,12 @@ body {
 
 /* ---------- kartlar ---------- */
 main { padding-top: 20px; }
+.demo-banner {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 14px;
+  padding: 12px 14px; border-radius: 12px; background: var(--warn-bg); border: 1px solid var(--warn-line);
+}
+.demo-banner .btn { margin-left: auto; }
+
 /* ---------- karşılama ---------- */
 .hero {
   display: flex; align-items: center; gap: 18px; margin: 6px 0 22px; padding: 18px 20px;

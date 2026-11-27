@@ -357,6 +357,17 @@
     showAlert("error", err.message || "Bir hata oluştu.", err.items || []);
   }
 
+  async function loadDemoCsv() {
+    const res = await fetch("/api/demo/example-csv", { credentials: "same-origin" });
+    if (!res.ok) { showAlert("error", "Örnek liste yüklenemedi."); return; }
+    const file = new File([await res.blob()], "katilimcilar.example.csv", { type: "text/csv" });
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    $("#csv").files = dt.files;
+    await onCsvChange();
+    $("#sec-katilimci").scrollIntoView({ behavior: "smooth" });
+  }
+
   // ---------------------------------------------------------------- oturum
   function showLogin() {
     $("#login-view").hidden = false;
@@ -411,7 +422,11 @@
     $("#pdf-hint").textContent = state.pdf
       ? "Telefondan doğrudan yazdırmak için PDF'i seçin. Değişiklik yapmak isterseniz Word'ü indirin."
       : "Bu sunucuda PDF üretimi kapalı; şimdilik Word (.docx) olarak indirebilirsiniz.";
-    if (cfg.warnings.length) showAlert("warn", cfg.using_example ? "Örnek yapılandırma kullanılıyor" : "Yapılandırma uyarıları", cfg.warnings);
+    if (cfg.demo) {
+      $("#demo-banner").hidden = false;
+      $("#demo-csv").addEventListener("click", loadDemoCsv);
+    }
+    if (!cfg.demo && cfg.warnings.length) showAlert("warn", cfg.using_example ? "Örnek yapılandırma kullanılıyor" : "Yapılandırma uyarıları", cfg.warnings);
     $("#login-view").hidden = true;
     $("#event-form").hidden = false;
     $("#mobile-bar").hidden = false;

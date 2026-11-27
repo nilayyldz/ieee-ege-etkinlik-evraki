@@ -22,7 +22,13 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from app import log_filter
 from app.attachments import AttachmentError
-from app.config_loader import ClubConfig, ConfigError, load_config, parse_config
+from app.config_loader import (
+    EXAMPLE_CONFIG,
+    ClubConfig,
+    ConfigError,
+    load_config,
+    parse_config,
+)
 from app.csv_import import CsvError
 from app.fill_info_form import default_purpose
 from app.models import EventForm, GenerateRequest, PreviewRequest
@@ -42,6 +48,7 @@ from app.service import generate as build_output
 from app.settings import Settings, load_settings
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
+ROOT = STATIC_DIR.parent.parent
 IMAGE_NAME_RE = re.compile(r"[a-z0-9][a-z0-9-]{0,60}\.(webp|png|svg)")
 TZ = ZoneInfo("Europe/Istanbul")
 logger = logging.getLogger("app")
@@ -85,11 +92,13 @@ def create_app(
     log_filter.install()
     if club is None:
         try:
-            club = (
-                parse_config(settings.config_yaml)
-                if settings.config_yaml
-                else load_config(settings.config_path)
-            )
+            if settings.demo:
+                # Demo: her zaman sahte örnek yapılandırma (gerçek yk.yaml mevcut olsa bile)
+                club = parse_config(EXAMPLE_CONFIG.read_text(encoding="utf-8"))
+            elif settings.config_yaml:
+                club = parse_config(settings.config_yaml)
+            else:
+                club = load_config(settings.config_path)
         except ConfigError:
             logger.error("Yapılandırma geçersiz; config/yk.yaml dosyasını kontrol edin.")
             raise
@@ -183,6 +192,15 @@ def create_app(
             raise HTTPException(status_code=404)
         return FileResponse(STATIC_DIR / "img" / name, media_type=images[name])
 
+    example_csv = ROOT / "examples" / "katilimcilar.example.csv"
+
+    @app.get("/api/demo/example-csv", include_in_schema=False)
+    def demo_csv():
+        # Yalnızca demo modunda: sahte katılımcı listesiyle tek tıkla deneme
+        if not settings.demo or not example_csv.exists():
+            raise HTTPException(status_code=404)
+        return FileResponse(example_csv, media_type="text/csv")
+
     @app.get("/api/mascots", include_in_schema=False)
     def mascots():
         return {"images": sorted(n for n in images if n != "group.webp")}
@@ -223,7 +241,8 @@ def create_app(
                 {"index": i, "ad": m.ad, "gorev": m.gorev}
                 for i, m in enumerate(club.yonetim_kurulu)
             ],
-            "using_example": club.using_example,
+            "using_example": club.using_example and not settings.demo,
+            "demo": settings.demo,
             "warnings": list(club.warnings),
             "today": datetime.now(TZ).date().isoformat(),
             "pdf_available": pdf_available(settings.enable_pdf),

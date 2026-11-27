@@ -33,6 +33,8 @@ class Settings:
     enable_pdf: bool
     config_path: Path | None
     config_yaml: str | None = None
+    # Herkese açık portfolyo demosu: şifresiz, yalnızca SAHTE örnek yapılandırma.
+    demo: bool = False
     # CSV (2 MB) + konuşmacı özgeçmişleri (toplam 15 MB) base64 ile ~%33 büyür.
     max_body_bytes: int = 24 * 1024 * 1024
     session_max_age: int = 8 * 3600
@@ -53,10 +55,13 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
 
     secret = env.get("SECRET_KEY", "")
     password = env.get("APP_PASSWORD") or None
+    demo = _flag(env, "DEMO_MODE", False)
+    if demo:
+        password = None  # demo şifresizdir; gerçek yapılandırma asla yüklenmez
     if production:
         if len(secret) < 32 or secret in PLACEHOLDER_VALUES:
             raise SettingsError("Production için en az 32 karakterlik SECRET_KEY gerekli.")
-        if not password or password in PLACEHOLDER_VALUES or len(password) < 10:
+        if not demo and (not password or password in PLACEHOLDER_VALUES or len(password) < 10):
             raise SettingsError("Production için en az 10 karakterlik APP_PASSWORD gerekli.")
     elif not secret:
         secret = secrets.token_urlsafe(48)  # geliştirme: her açılışta yeni anahtar
@@ -69,6 +74,7 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         trust_proxy=_flag(env, "TRUST_PROXY", False),
         force_https=_flag(env, "FORCE_HTTPS", production),
         enable_pdf=_flag(env, "ENABLE_PDF", True),
-        config_path=Path(cfg) if cfg else None,
-        config_yaml=env.get("YK_CONFIG_YAML") or None,
+        config_path=None if demo else (Path(cfg) if cfg else None),
+        config_yaml=None if demo else (env.get("YK_CONFIG_YAML") or None),
+        demo=demo,
     )
