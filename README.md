@@ -1,0 +1,165 @@
+# Etkinlik Evrakı — SKS Event Form Filler
+
+[![CI](https://github.com/OWNER/REPO/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/REPO/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue.svg)](pyproject.toml)
+
+**🇹🇷 Türkçe:** [README.tr.md](README.tr.md)
+
+A small, privacy-first web app that fills the two Word forms student clubs at
+**Ege University** submit to the Health, Culture and Sports Department (SKS) for every
+event:
+
+1. **Event information form** (*Etkinlik Bilgilendirme Formu*): event details, purpose,
+   speakers, advisor/manager signature block, optional supervisor block.
+2. **Attendance / signature form** (*Etkinlik Katılım Formu*): participant list built from
+   a Google Forms CSV export, 30 people per block, continuous numbering.
+
+It was built for the IEEE Ege Student Branch, but any club can use it by editing one YAML
+file.
+
+> **Screenshots** (fake data only)
+>
+> | Form | Preview | Output |
+> |---|---|---|
+> | `docs/screenshots/form.png` | `docs/screenshots/preview.png` | `docs/screenshots/output.png` |
+>
+> *Placeholders: add screenshots taken with the fake example config and
+> `examples/katilimcilar.example.csv`. Never use real participant data.*
+
+## Features
+
+- Fills the official templates **without changing their layout**: formatting (font, size,
+  bold, colour, space-based alignment) is preserved; known template bugs are fixed
+  (`KÜLÜTR` typo, duplicated row 15, blank second page).
+- Turkish-aware casing (`i ↔ İ`, `ı ↔ I`), Turkish collation for name sorting and an
+  auto-generated purpose sentence with a correct locative suffix (`Salonu'nda`, `İzmir'de`).
+- Flexible CSV import: UTF-8 / UTF-8 BOM / UTF-16 / Windows-1254, `,` `;` or tab
+  delimiters, fuzzy header matching (`"Öğrenci Numarası"`, `"ogrenci no"`…), manual column
+  mapping in the UI, de-duplication by student number, optional sort by name.
+- More than 30 participants: the attendance block is repeated on new pages with correct
+  numbering. No CSV: an empty sheet with filled headers.
+- Optional supervisor block; every field optional (blank lines are printed for handwriting);
+  TC ID checksum validation that warns but never blocks.
+- Output: a `.zip` with both `.docx` files, plus PDFs when LibreOffice is available.
+- Remembers *non-personal* event fields in `localStorage`.
+
+## Security & KVKK (GDPR-like Turkish law) by design
+
+Participants' Turkish ID numbers (TC Kimlik No) and phone numbers are processed, so:
+
+- **No persistence:** uploads and form data are handled in memory per request; the zip is
+  streamed back and never stored. Only the PDF conversion uses a private temp directory
+  that is always deleted (`try/finally`).
+- **No leaks:** a logging filter/formatter masks TC and phone numbers (also in
+  tracebacks); validation errors never echo input; unexpected errors return a generic
+  message. Phone numbers of the board are never sent to the browser.
+- **Hardening:** password protection (env var), CSRF tokens + origin check, rate limiting,
+  `Cache-Control: no-store`, CSP / `X-Frame-Options` / `nosniff` / `Referrer-Policy` /
+  HSTS, forced HTTPS, request and CSV size/row limits, CSV-injection cleanup, whitelisted
+  static files, no XML parsing of user input.
+- **Repository hygiene:** real config, `.env`, CSVs and outputs are git-ignored; a
+  pre-commit hook blocks TC/phone patterns and names from the local config; tests and
+  examples use generated fake data only.
+
+See [SECURITY.md](SECURITY.md) for the threat model.
+
+## Quick start (local)
+
+```bash
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -e ".[dev]"
+cp config/yk.example.yaml config/yk.yaml   # then fill in your club's data
+APP_ENV=development APP_PASSWORD=local-dev-pass uvicorn app.main:get_app --factory --reload
+```
+
+Open <http://localhost:8000>. Without `config/yk.yaml` the app starts with the **fake
+example config** and shows a warning.
+
+### Docker
+
+```bash
+cp .env.example .env               # set SECRET_KEY and APP_PASSWORD
+docker compose up --build
+```
+
+The image contains only the fake example config; the real `config/yk.yaml` is mounted
+read-only. Build without LibreOffice (smaller image, no PDFs):
+`docker build --build-arg WITH_PDF=0 .`
+
+## Configuration
+
+### `config/yk.yaml` (never committed)
+
+```yaml
+topluluk_adi: "EXAMPLE STUDENT CLUB"          # used in every form title
+topluluk_adi_metin: "Example Student Club"     # optional, used in the purpose sentence
+danisman:
+  unvan_ad: "DR. AYŞE ÖRNEK"
+  telefon: "+90 500 000 00 01"
+yonetim_kurulu:
+  - { ad: "ALİ ÖRNEK", gorev: "YÖNETİM KURULU BAŞKANI", telefon: "+90 500 000 00 02" }
+```
+
+The config is validated at start-up (missing fields, phone format) and duplicate phone
+numbers produce a warning.
+
+### Environment variables
+
+| Variable | Default | Description |
+|---|---|---|
+| `APP_ENV` | `production` | `production` requires `SECRET_KEY` (≥32 chars) and `APP_PASSWORD` (≥10 chars) and disables API docs |
+| `SECRET_KEY` | — | Signs the session cookie |
+| `APP_PASSWORD` | — | Shared password for the UI |
+| `FORCE_HTTPS` | `1` in production | Redirect HTTP → HTTPS, send HSTS |
+| `TRUST_PROXY` | `0` | Trust `X-Forwarded-*` (set `1` behind Render/Railway) |
+| `YK_CONFIG_PATH` | `config/yk.yaml` | Path to the club config |
+| `YK_CONFIG_YAML` | — | Alternatively, the whole YAML as a variable |
+| `ENABLE_PDF` | `1` | Add PDFs when LibreOffice is installed |
+
+## Deploying for free
+
+**Render** (Docker, free web service):
+
+1. Push the repo to GitHub → *New → Web Service* → select the repo (Render detects the
+   `Dockerfile`).
+2. Environment: `SECRET_KEY`, `APP_PASSWORD`, `TRUST_PROXY=1`.
+3. *Secret Files*: add `yk.yaml` with your real config and set
+   `YK_CONFIG_PATH=/etc/secrets/yk.yaml`.
+4. Health check path: `/healthz`. Render terminates TLS; the app redirects plain HTTP.
+
+**Railway**: *New project → Deploy from GitHub*, add the same variables and put the config
+into `YK_CONFIG_YAML` (multi-line value). Railway provides `PORT`, which the image honours.
+
+Free instances sleep when idle and keep only one process, which matches the in-memory
+rate limiter.
+
+## Development
+
+```bash
+pytest                      # unit, API and security tests (PDF tests skip without LibreOffice)
+ruff check .
+bandit -r app -c pyproject.toml
+pip-audit --skip-editable
+pre-commit install          # PII guard + ruff before every commit
+```
+
+Project layout:
+
+```
+app/            FastAPI app, form fillers, CSV import, security, static UI
+templates/      original .docx templates
+config/         yk.example.yaml (fake) — yk.yaml is git-ignored
+examples/       fake participant CSV
+scripts/        check_pii.py pre-commit guard
+tests/          pytest suite (fake data via Faker tr_TR)
+```
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Never commit real personal data.
+
+## License
+
+[MIT](LICENSE)
