@@ -37,10 +37,15 @@ HEALTH_PATH = "/healthz"
 
 
 def client_ip(request: Request, trust_proxy: bool) -> str:
+    """Client IP for rate limiting.
+
+    Behind one trusted proxy the *rightmost* X-Forwarded-For entry is the address the
+    proxy itself saw; entries to its left are client-controlled and can be spoofed.
+    """
     if trust_proxy:
         fwd = request.headers.get("x-forwarded-for")
         if fwd:
-            return fwd.split(",")[0].strip()
+            return fwd.split(",")[-1].strip()
     return request.client.host if request.client else "unknown"
 
 
@@ -48,7 +53,7 @@ def request_scheme(request: Request, trust_proxy: bool) -> str:
     if trust_proxy:
         proto = request.headers.get("x-forwarded-proto")
         if proto:
-            return proto.split(",")[0].strip().lower()
+            return proto.split(",")[-1].strip().lower()
     return request.url.scheme
 
 
@@ -71,9 +76,9 @@ class SecurityMiddleware:
             and scope["path"] != HEALTH_PATH
             and request_scheme(request, s.trust_proxy) != "https"
         ):
+            # Yalnızca Host başlığı kullanılır; X-Forwarded-Host istemci tarafından
+            # değiştirilebildiği için açık yönlendirmeye (open redirect) yol açabilir.
             url = URL(scope=scope).replace(scheme="https")
-            if s.trust_proxy and request.headers.get("x-forwarded-host"):
-                url = url.replace(netloc=request.headers["x-forwarded-host"])
             await RedirectResponse(str(url), status_code=308)(scope, receive, send)
             return
 
@@ -180,8 +185,6 @@ def verify_csrf(request: Request, trust_proxy: bool = False) -> None:
     origin = request.headers.get("origin")
     if origin is not None and origin != "null":
         host = request.headers.get("host", "")
-        if trust_proxy and request.headers.get("x-forwarded-host"):
-            host = request.headers["x-forwarded-host"]
         if origin.split("://", 1)[-1] != host:
             raise HTTPException(status_code=403, detail="Geçersiz kaynak (origin).")
 

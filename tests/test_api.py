@@ -458,3 +458,28 @@ def test_config_from_environment_variable(fake_yaml):
         data = c.get("/api/config").json()
     assert data["using_example"] is False
     assert data["topluluk_adi"] == "IEEE EGE ÖĞRENCİ TOPLULUĞU"
+
+
+def test_spoofed_forwarded_for_does_not_bypass_rate_limit(club):
+    app = create_app(make_settings(trust_proxy=True), club=club)
+    with TestClient(app) as c:
+        token = csrf(c)
+        codes = []
+        for i in range(7):
+            # İstemci soldaki değerleri değiştirebilir; vekilin eklediği sağdaki sabittir.
+            xff = f"10.0.0.{i}, 203.0.113.7"
+            r = c.post(
+                "/api/login",
+                json={"password": "x"},
+                headers={"X-CSRF-Token": token, "X-Forwarded-For": xff},
+            )
+            codes.append(r.status_code)
+        assert codes[-1] == 429
+
+
+def test_https_redirect_ignores_forwarded_host(club):
+    app = create_app(make_settings(force_https=True, trust_proxy=True), club=club)
+    with TestClient(app, base_url="http://testserver") as c:
+        r = c.get("/", headers={"X-Forwarded-Host": "evil.example"}, follow_redirects=False)
+        assert r.status_code == 308
+        assert r.headers["location"].startswith("https://testserver/")
