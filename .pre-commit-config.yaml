@@ -1,0 +1,13 @@
+repos:
+  - repo: local
+    hooks:
+      - id: check-pii
+        name: Kişisel veri (TC / telefon / yk.yaml) kontrolü
+        entry: python scripts/check_pii.py
+        language: system
+        pass_filenames: true
+      - id: ruff
+        name: ruff
+        entry: ruff check
+        language: system
+        types: [python]

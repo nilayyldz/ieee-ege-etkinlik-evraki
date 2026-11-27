@@ -1,0 +1,19 @@
+# ÖRNEK (SAHTE) YAPILANDIRMA
+# Bu dosyayı config/yk.yaml olarak kopyalayıp kendi bilgilerinizle doldurun.
+# config/yk.yaml .gitignore'dadır ve asla commit'lenmemelidir.
+#
+# Telefon biçimi: "+90 5XX XXX XX XX" (0532..., 532... gibi biçimler de kabul edilir).
+# Sahte numaralar "+90 500 000 00 XX" aralığındadır (gerçek bir hatta karşılık gelmez).
+
+topluluk_adi: "ÖRNEK ÖĞRENCİ TOPLULUĞU"
+# Amaç metninde kullanılacak yazım (isteğe bağlı; verilmezse topluluk_adi'ndan türetilir).
+topluluk_adi_metin: "Örnek Öğrenci Topluluğu"
+
+danisman:
+  unvan_ad: "DR. ÖĞR. ÜYESİ AYŞE ÖRNEK"
+  telefon: "+90 500 000 00 01"
+
+yonetim_kurulu:
+  - { ad: "ALİ ÖRNEK",    gorev: "YÖNETİM KURULU BAŞKANI",           telefon: "+90 500 000 00 02" }
+  - { ad: "ZEYNEP DENEME", gorev: "YÖNETİM KURULU BAŞKAN YARDIMCISI", telefon: "+90 500 000 00 03" }
+  - { ad: "CAN SAHTE",    gorev: "YÖNETİM KURULU SAYMANI",           telefon: "+90 500 000 00 04" }

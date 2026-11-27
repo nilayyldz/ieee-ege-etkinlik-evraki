@@ -1,0 +1,39 @@
+# --- Kişisel veri / KVKK: bu dosyalar ASLA commit'lenmez ---
+config/yk.yaml
+.env
+.env.*
+!.env.example
+*.csv
+!examples/*.csv
+out/
+output/
+*.pdf
+# Üretilmiş belgeler (şablonlar hariç)
+*.docx
+!templates/*.docx
+*.zip
+~$*
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# --- Editör / OS ---
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Ekran görüntüleri yalnızca docs/screenshots altında ve sahte veriyle tutulur
+*.png
+*.jpg
+!docs/screenshots/*.png
