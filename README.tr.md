@@ -48,9 +48,10 @@ düzenleyerek kullanabilir.
   - TC algoritması kontrol edilir; geçersizse uyarı verilir, üretim engellenmez.
 - Ege Üniversitesi dışından gelen konuşmacılar için özgeçmiş (CV) eklenebilir: PDF, Word
   veya ekran görüntüsü, en fazla 5 MB. Dosya türü içeriğinden kontrol edilir; özgeçmişler
-  zip'teki `Ozgecmisler/` klasörüne konur.
-- Her form ayrı ayrı **Word veya PDF** olarak indirilebilir (telefondan doğrudan yazdırmak
-  için PDF); istenirse hepsi tek bir `.zip` dosyasında (formlar, PDF'ler ve özgeçmişler).
+  Dilekçe PDF'inin sonuna eklenir.
+- Tek tıkla **Dilekçe**: iki form tek belgede birleşir (dikey bilgilendirme formu + yatay
+  katılım sayfaları). Word olarak ya da konuşmacı özgeçmişleri eklenmiş PDF olarak
+  indirilir. Formlar ayrı ayrı da indirilebilir.
 - IEEE Ege maskotu **Icarus** ve arkadaşlarıyla mobil öncelikli arayüz. Link paylaşılarak
   telefondan doldurulabilir.
 - Kişisel olmayan etkinlik alanları tarayıcıda (`localStorage`) hatırlanır.
@@ -62,7 +63,7 @@ tasarlandı:
 
 - **Saklama yok:**
   - Yüklenen dosyalar ve form verisi istek süresince bellekte işlenir.
-  - Zip dosyası doğrudan döndürülür, sunucuda tutulmaz.
+  - Üretilen belge doğrudan döndürülür, sunucuda tutulmaz.
   - Yalnızca PDF dönüşümü özel bir temp dizini kullanır; bu dizin `try/finally` ile her
     durumda silinir.
 - **Sızıntı yok:**
@@ -141,6 +142,10 @@ telefon birden fazla kişide görünüyorsa uyarı verilir.
 | `ENABLE_PDF` | `1` | LibreOffice varsa PDF ekle |
 
 ## Ücretsiz yayına alma
+
+Teknik bilgi gerektirmeyen ayrıntılı rehber (yayına alma, link ve şifre paylaşımı,
+günlük kullanım): [docs/YAYINA-ALMA.md](docs/YAYINA-ALMA.md).
+
 
 **Render** (Docker, ücretsiz web servisi):
 

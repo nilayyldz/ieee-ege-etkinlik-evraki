@@ -42,9 +42,10 @@ file.
 - Optional supervisor block; every field optional (blank lines are printed for handwriting);
   TC ID checksum validation that warns but never blocks.
 - Speakers from outside Ege University can get a CV attached (PDF, Word or a screenshot,
-  ≤5 MB). The type is checked by content, and CVs go into the zip's `Ozgecmisler/` folder.
-- Download each form separately as **Word or PDF** (handy for printing straight from a
-  phone), or everything as one `.zip` (forms + PDFs + CVs).
+  ≤5 MB). The type is checked by content; CVs are appended to the Dilekçe PDF.
+- One-click **Dilekçe**: both forms merged into a single document (portrait info form +
+  landscape attendance pages) as Word, or as PDF with the speaker CVs appended. Each form
+  can also be downloaded separately as Word or PDF.
 - Mobile-first UI with the IEEE Ege mascot **Icarus** and friends; works from a shared link
   on any phone.
 - Remembers *non-personal* event fields in `localStorage`.
@@ -53,8 +54,8 @@ file.
 
 Participants' Turkish ID numbers (TC Kimlik No) and phone numbers are processed, so:
 
-- **No persistence:** uploads and form data are handled in memory per request; the zip is
-  streamed back and never stored. Only the PDF conversion uses a private temp directory
+- **No persistence:** uploads and form data are handled in memory per request; the
+  document is streamed back and never stored. Only the PDF conversion uses a private temp directory
   that is always deleted (`try/finally`).
 - **No leaks:** a logging filter/formatter masks TC and phone numbers (also in
   tracebacks); validation errors never echo input; unexpected errors return a generic
@@ -124,6 +125,10 @@ numbers produce a warning.
 | `ENABLE_PDF` | `1` | Add PDFs when LibreOffice is installed |
 
 ## Deploying for free
+
+A step-by-step, non-technical guide in Turkish (deployment, sharing the link and
+password, daily use): [docs/YAYINA-ALMA.md](docs/YAYINA-ALMA.md).
+
 
 **Render** (Docker, free web service):
 
