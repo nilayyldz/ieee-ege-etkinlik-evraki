@@ -94,3 +94,13 @@ def test_signature_column_left_blank(club):
     t = doc.tables[1]
     for r in range(1, 4):
         assert cell_text(t, r, 6) == ""
+
+
+def test_spacer_between_tables_is_tiny(club):
+    """Footer note must not be pushed to its own page by the empty spacer paragraph."""
+    _, doc = build(club, 31)
+    for t in [t for t in doc.tables if cell_text(t, 0, 0) == "SIRA"][::2]:
+        spacer = t._tbl.getnext()
+        assert spacer.tag == qn("w:p")
+        spacing = spacer.find(qn("w:pPr")).find(qn("w:spacing"))
+        assert spacing.get(qn("w:line")) == "20" and spacing.get(qn("w:lineRule")) == "exact"

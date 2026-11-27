@@ -80,3 +80,20 @@ def test_dilekce_pages(club, n, pages):
     pdf = docx_to_pdf({"d": merged})["d"]
     # 1 sayfa bilgilendirme + 30'luk her blok için 2 sayfa katılım formu
     assert page_count(pdf) == pages
+
+
+def test_example_csv_sorted_no_orphan_footer_page(club):
+    """Regression: with wrapped cells the footer note used to get a page of its own."""
+    from pathlib import Path as _P
+
+    from app.dilekce import merge_docx
+
+    root = _P(__file__).resolve().parent.parent
+    csv = (root / "examples" / "katilimcilar.example.csv").read_bytes()
+    people = parse_csv(csv, sort_by_name=True).participants
+    ev = EventForm(**event_dict(gozetmen_var=True))
+    sign = fill_signature_form(SIGN_TEMPLATE, ev, club, people)
+    merged = merge_docx(fill_info_form(INFO_TEMPLATE, ev, club), sign)
+    pdfs = docx_to_pdf({"sign": sign, "dilekce": merged})
+    assert page_count(pdfs["sign"]) == 4
+    assert page_count(pdfs["dilekce"]) == 5

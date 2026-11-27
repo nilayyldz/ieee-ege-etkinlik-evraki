@@ -11,6 +11,7 @@ from __future__ import annotations
 import copy
 
 from docx.document import Document as DocxDocument
+from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Pt
 from docx.table import Table
@@ -50,6 +51,31 @@ def _fix_second_table(t: Table) -> None:
         t._tbl.remove(rows[1]._tr)
 
 
+def _shrink_spacer(first_table) -> None:
+    """Make the empty paragraph between the two participant tables ~1 pt tall.
+
+    The second table plus the footer note fill the page almost exactly; one wrapped
+    cell made LibreOffice push the note onto a page of its own. The spacer is invisible,
+    so shrinking it frees ~12 pt without changing the layout.
+    """
+    p = first_table.getnext()
+    if p is None or p.tag != qn("w:p") or not du.is_empty_paragraph(p):
+        return
+    ppr = p.find(qn("w:pPr"))
+    if ppr is None:
+        ppr = OxmlElement("w:pPr")
+        p.insert(0, ppr)
+    spacing = OxmlElement("w:spacing")
+    for k, v in (("w:before", "0"), ("w:after", "0"), ("w:line", "20"), ("w:lineRule", "exact")):
+        spacing.set(qn(k), v)
+    rpr = OxmlElement("w:rPr")
+    sz = OxmlElement("w:sz")
+    sz.set(qn("w:val"), "2")
+    rpr.append(sz)
+    ppr.append(spacing)
+    ppr.append(rpr)
+
+
 def _fill_rows(t: Table, start_no: int, people: list[Participant | None]) -> None:
     for i, row in enumerate(t.rows[1:]):
         cells = du.row_cells(row)
@@ -81,6 +107,7 @@ def fill_signature_form(
     du.set_cell_text(du.cell(t0, 0, 1), _event_title(event))
     du.set_cell_text(du.cell(t0, 1, 1), _place_and_time(event))
     _fix_second_table(doc.tables[2])
+    _shrink_spacer(doc.tables[1]._tbl)
 
     sectpr = body.find(qn("w:sectPr"))
     block = [el for el in body if el is not sectpr]
