@@ -50,7 +50,8 @@ def fake_participants(n: int, seed: int = 1234) -> list[dict[str, str]]:
     for i in range(n):
         rows.append(
             {
-                "ogrenci_no": str(91000000000 + i),
+                # 0 ile başlar (geçerli TC olamaz); 01 öneki telefon desenine de benzemez
+                "ogrenci_no": f"0117{7000000 + i:07d}",
                 "tc": fake_tc(rng),
                 "ad_soyad": f"{fk.first_name()} {fk.last_name()}",
                 "bolum": rng.choice(BOLUMLER),
