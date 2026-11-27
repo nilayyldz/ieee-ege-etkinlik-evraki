@@ -1,10 +1,16 @@
 # Etkinlik Evrakı: SKS Etkinlik Formu Doldurucu
 
+[![Canlı demo](https://img.shields.io/badge/demo-hemen%20dene-f28c28?logo=render&logoColor=white)](https://ieee-ege-evrak-demo.onrender.com)
 [![CI](https://github.com/nilayyldz/ieee-ege-etkinlik-evraki/actions/workflows/ci.yml/badge.svg)](https://github.com/nilayyldz/ieee-ege-etkinlik-evraki/actions/workflows/ci.yml)
 [![Lisans: MIT](https://img.shields.io/badge/Lisans-MIT-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue.svg)](pyproject.toml)
 
 **🇬🇧 English:** [README.md](README.md)
+
+> **▶ Hemen dene: [ieee-ege-evrak-demo.onrender.com](https://ieee-ege-evrak-demo.onrender.com)**  
+> Sahte örnek verilerle çalışır, şifre gerekmez. *“Örnek katılımcı listesiyle dene”*
+> düğmesiyle örnek bir liste yükleyip **Dilekçe** PDF'ini indirebilirsiniz.
+> Ücretsiz sunucu boştayken uyur; ilk açılış bir dakika kadar sürebilir.
 
 **Ege Üniversitesi** öğrenci toplulukları her etkinlik için Sağlık Kültür ve Spor Daire
 Başkanlığı'na (SKS) iki Word formu verir. Bu küçük, gizlilik öncelikli web uygulaması o

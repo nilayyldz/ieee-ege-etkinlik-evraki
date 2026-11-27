@@ -1,10 +1,16 @@
 # Etkinlik Evrakı — SKS Event Form Filler
 
+[![Live demo](https://img.shields.io/badge/demo-try%20it%20live-f28c28?logo=render&logoColor=white)](https://ieee-ege-evrak-demo.onrender.com)
 [![CI](https://github.com/nilayyldz/ieee-ege-etkinlik-evraki/actions/workflows/ci.yml/badge.svg)](https://github.com/nilayyldz/ieee-ege-etkinlik-evraki/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue.svg)](pyproject.toml)
 
 **🇹🇷 Türkçe:** [README.tr.md](README.tr.md)
+
+> **▶ Try it live: [ieee-ege-evrak-demo.onrender.com](https://ieee-ege-evrak-demo.onrender.com)**  
+> Runs with fake sample data, no password needed. Use the *“Örnek katılımcı listesiyle
+> dene”* button to load a sample participant list, then download the **Dilekçe** PDF.
+> The free server sleeps when idle, so the first load can take up to a minute.
 
 A small, privacy-first web app that fills the two Word forms student clubs at
 **Ege University** submit to the Health, Culture and Sports Department (SKS) for every
