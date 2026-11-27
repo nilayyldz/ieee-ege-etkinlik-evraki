@@ -28,6 +28,14 @@ def load(data: bytes) -> DocxDocument:
 
 
 def save(doc: DocxDocument) -> bytes:
+    # Dilekçe tek renk (siyah) olmalı: şablondaki gri yazılar dahil tüm metin siyaha çekilir.
+    for r in doc.element.body.iter(qn("w:r")):
+        rpr = r.find(qn("w:rPr"))
+        color = rpr.find(qn("w:color")) if rpr is not None else None
+        if color is not None:
+            color.set(qn("w:val"), "000000")
+            for attr in ("w:themeColor", "w:themeShade", "w:themeTint"):
+                color.attrib.pop(qn(attr), None)
     buf = io.BytesIO()
     doc.save(buf)
     return buf.getvalue()
