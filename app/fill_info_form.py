@@ -46,6 +46,8 @@ def _fill_title(doc: DocxDocument, club: ClubConfig) -> None:
     c = du.cell(doc.tables[0], 0, 0)
     p0, p1 = c.paragraphs[0], c.paragraphs[1]
     du.replace_in_runs(p0, "KÜLÜTR", "KÜLTÜR")
+    for r in p0.runs:  # başlığın tamamı tek renk (siyah)
+        r.font.color.rgb = du.BLACK
     du.set_paragraph_text(p1, f"{club.title_name} ETKİNLİK BİLGİLENDİRME FORMU")
 
 

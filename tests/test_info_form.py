@@ -61,7 +61,7 @@ def test_single_day_event_end_defaults_to_start(club):
 def test_formatting_preserved(club):
     template = open_docx(INFO_TEMPLATE)
     _, doc = build(club)
-    for (ti, r, c) in [(1, 4, 2), (1, 2, 1), (2, 1, 0), (4, 0, 1)]:
+    for ti, r, c in [(1, 4, 2), (1, 2, 1), (2, 1, 0), (4, 0, 1)]:
         before = cell_obj(template.tables[ti], r, c)
         after = cell_obj(doc.tables[ti], r, c)
         for pb, pa in zip(before.paragraphs, after.paragraphs, strict=True):
@@ -69,7 +69,9 @@ def test_formatting_preserved(club):
                 continue
             rb, ra = pb.runs[0], pa.runs[0]
             assert (ra.font.size, ra.font.bold, ra.font.name) == (
-                rb.font.size, rb.font.bold, rb.font.name
+                rb.font.size,
+                rb.font.bold,
+                rb.font.name,
             )
             assert pa.paragraph_format.alignment == pb.paragraph_format.alignment
 
@@ -92,8 +94,11 @@ def test_custom_purpose(club):
 @pytest.mark.parametrize("count", [0, 1, 3])
 def test_speakers(club, count):
     speakers = [
-        {"unvan_ad": f"Prof. Dr. Konuşmacı {i}", "gorev_kurum": f"Kurum {i}",
-         "iletisim": f"k{i}@example.com"}
+        {
+            "unvan_ad": f"Prof. Dr. Konuşmacı {i}",
+            "gorev_kurum": f"Kurum {i}",
+            "iletisim": f"k{i}@example.com",
+        }
         for i in range(count)
     ]
     _, doc = build(club, konusmacilar=speakers)
@@ -179,7 +184,8 @@ def test_supervisor_on_empty(club):
 def test_supervisor_on_filled_and_bold_labels(club):
     tc = fake_tc(random.Random(5))
     _, doc = build(
-        club, gozetmen_var=True,
+        club,
+        gozetmen_var=True,
         gozetmen={"ad_soyad": "Deneme Gözetmen", "telefon": "+90 500 000 00 33", "tc": tc},
     )
     paras = {p.text: p for p in doc.paragraphs}
@@ -194,8 +200,11 @@ def test_supervisor_on_filled_and_bold_labels(club):
 
 
 def test_cv_note_only_for_external_speakers(club):
-    internal = {"unvan_ad": "Doç. Dr. İç Konuşmacı", "gorev_kurum": "Ege Üniversitesi",
-                "ege_mensubu": True}
+    internal = {
+        "unvan_ad": "Doç. Dr. İç Konuşmacı",
+        "gorev_kurum": "Ege Üniversitesi",
+        "ege_mensubu": True,
+    }
     external = {"unvan_ad": "Dr. Dış Konuşmacı", "gorev_kurum": "Örnek Şirketi"}
     _, doc = build(club, konusmacilar=[internal])
     assert cell_obj(doc.tables[3], 2, 0).paragraphs[2].text == ""
@@ -204,3 +213,20 @@ def test_cv_note_only_for_external_speakers(club):
     assert "Özgeçmişi ektedir." in note and "2) Dr. Dış Konuşmacı" in note
     _, doc = build(club, konusmacilar=[external, external])
     assert "Özgeçmişleri ektedir." in cell_text(doc.tables[3], 2, 0)
+
+
+def test_all_filled_text_is_black(club):
+    from docx.shared import RGBColor
+
+    _, doc = build(club, gozetmen_var=True)
+    for ti, cells in (
+        (0, [(0, 0)]),
+        (1, [(0, 2), (1, 1), (2, 1), (3, 1), (4, 2), (4, 4)]),
+        (2, [(1, 0)]),
+        (4, [(0, 0), (0, 1)]),
+    ):
+        for r, c in cells:
+            for p in cell_obj(doc.tables[ti], r, c).paragraphs:
+                for run in p.runs:
+                    if run.text.strip():
+                        assert run.font.color.rgb in (None, RGBColor(0, 0, 0)), run.text

@@ -10,6 +10,7 @@ from docx import Document
 from docx.document import Document as DocxDocument
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
+from docx.shared import RGBColor
 from docx.table import Table, _Cell, _Row
 from docx.text.paragraph import Paragraph
 
@@ -18,6 +19,8 @@ from docx.text.paragraph import Paragraph
 _WIDTHS = {" ": 0.25, ".": 0.25, ",": 0.25, "/": 0.28, ":": 0.33, "-": 0.33, "…": 1.0,
            "+": 0.57, "(": 0.33, ")": 0.33, "'": 0.28}
 SPACE_EM = _WIDTHS[" "]
+# Doldurulan tüm metinler siyah yazılır (şablondaki örnek değerler griydi).
+BLACK = RGBColor(0, 0, 0)
 
 
 def load(data: bytes) -> DocxDocument:
@@ -53,10 +56,12 @@ def set_paragraph_text(p: Paragraph, text: str) -> None:
     runs = p.runs
     if runs:
         runs[0].text = text
+        runs[0].font.color.rgb = BLACK
         for r in runs[1:]:
             r._r.getparent().remove(r._r)
         return
     run = p.add_run(text)
+    run.font.color.rgb = BLACK
     mark = _paragraph_mark_rpr(p)
     if mark is not None:
         new_rpr = copy.deepcopy(mark)
@@ -76,6 +81,7 @@ def replace_in_runs(p: Paragraph, old: str, new: str) -> bool:
     for r in p.runs:
         if old in r.text:
             r.text = r.text.replace(old, new)
+            r.font.color.rgb = BLACK
             return True
     return False
 
@@ -142,6 +148,7 @@ def recentre_replace(
             lead_em = min(lead_em, max_lead_em)
         n = max(0, round(lead_em / SPACE_EM))
         r.text = " " * n + new_line
+        r.font.color.rgb = BLACK
         return True
     return False
 
