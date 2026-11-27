@@ -201,10 +201,16 @@ def add_page_break_before(p_el) -> None:
     if ppr is None:
         ppr = OxmlElement("w:pPr")
         p_el.insert(0, ppr)
+    if ppr.find(qn("w:pageBreakBefore")) is not None:
+        return
     pb = OxmlElement("w:pageBreakBefore")
-    # pStyle must stay first inside pPr
-    style = ppr.find(qn("w:pStyle"))
-    if style is not None:
-        style.addnext(pb)
+    # Schema order inside pPr: pStyle, keepNext, keepLines, pageBreakBefore, ...
+    anchor = None
+    for tag in ("w:pStyle", "w:keepNext", "w:keepLines"):
+        el = ppr.find(qn(tag))
+        if el is not None:
+            anchor = el
+    if anchor is not None:
+        anchor.addnext(pb)
     else:
         ppr.insert(0, pb)
