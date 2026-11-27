@@ -2,10 +2,10 @@
 """Build the web mascot assets from the IEEE Ege "Icarus" artwork (needs Pillow, dev only).
 
 Usage:
-    python scripts/make_mascots.py --group GROUP.webp --singles DIR
+    python scripts/make_mascots.py --group GROUP.webp --aess "AESS Logolu.png" --singles DIR
 
-* ``--group``: the group picture (transparent background) -> ``group.webp`` and the
-  "peeking" Icarus (``icarus-peek.webp``).
+* ``--group``: the group picture (transparent background) -> ``group.webp``; with
+  ``--aess`` the rightmost bird is replaced by the AESS mascot (family photo).
 * ``--singles``: a folder with the individual mascot PNGs (transparent background).
   Only the files listed in ``SINGLES`` are used; each is trimmed and resized.
 
@@ -17,7 +17,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageDraw
 
 OUT = Path(__file__).resolve().parent.parent / "app" / "static" / "img"
 
@@ -43,17 +43,34 @@ def save(img: Image.Image, name: str, size: int) -> None:
     img.save(OUT / name, "WEBP", quality=85, method=6)
 
 
+def with_aess(group: Image.Image, aess: Image.Image) -> Image.Image:
+    """Aile fotoğrafı: en sağdaki turkuaz kuşun yerine AESS maskotu."""
+    mask = Image.new("L", group.size, 255)
+    ImageDraw.Draw(mask).rectangle((1052, 0, group.width, group.height), fill=0)
+    group.putalpha(Image.composite(group.getchannel("A"), Image.new("L", group.size, 0), mask))
+    aess = aess.crop(aess.getbbox())
+    h = 215
+    aess = aess.resize((round(aess.width * h / aess.height), h), Image.LANCZOS)
+    x, y = 1004, 728 - h  # ayaklar diğerleriyle aynı hizada; kanat kesiği örter
+    canvas = Image.new("RGBA", (max(group.width, x + aess.width + 4), group.height))
+    canvas.alpha_composite(group)
+    canvas.alpha_composite(aess, (x, y))
+    return canvas
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--group", type=Path)
+    ap.add_argument("--aess", type=Path, help="AESS maskotu (aile fotoğrafının sağ ucu)")
     ap.add_argument("--singles", type=Path)
     args = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
 
     if args.group:
         im = Image.open(args.group).convert("RGBA")
+        if args.aess:
+            im = with_aess(im, Image.open(args.aess).convert("RGBA"))
         save(im, "group.webp", 900)
-        save(im.crop((360, 333, 820, 505)), "icarus-peek.webp", 460)
 
     if args.singles:
         found = {p.name.split("_", 1)[-1] if p.name.startswith("z") and "_" in p.name[:4]
