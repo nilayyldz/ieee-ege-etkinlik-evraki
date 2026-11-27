@@ -143,9 +143,6 @@ telefon birden fazla kişide görünüyorsa uyarı verilir.
 
 ## Ücretsiz yayına alma
 
-Teknik bilgi gerektirmeyen ayrıntılı rehber (yayına alma, link ve şifre paylaşımı,
-günlük kullanım): [docs/YAYINA-ALMA.md](docs/YAYINA-ALMA.md).
-
 
 **Render** (Docker, ücretsiz web servisi):
 

@@ -126,9 +126,6 @@ numbers produce a warning.
 
 ## Deploying for free
 
-A step-by-step, non-technical guide in Turkish (deployment, sharing the link and
-password, daily use): [docs/YAYINA-ALMA.md](docs/YAYINA-ALMA.md).
-
 
 **Render** (Docker, free web service):
 
