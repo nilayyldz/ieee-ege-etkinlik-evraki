@@ -11,6 +11,9 @@
 > Sahte örnek verilerle çalışır, şifre gerekmez. *“Örnek katılımcı listesiyle dene”*
 > düğmesiyle örnek bir liste yükleyip **Dilekçe** PDF'ini indirebilirsiniz.
 > Ücretsiz sunucu boştayken uyur; ilk açılış bir dakika kadar sürebilir.
+>
+> **IEEE Ege'nin kullandığı sürüm:** [ieee-ege-etkinlik-evraki.onrender.com](https://ieee-ege-etkinlik-evraki.onrender.com)
+> (şifreli, gerçek topluluk yapılandırması).
 
 **Ege Üniversitesi** öğrenci toplulukları her etkinlik için Sağlık Kültür ve Spor Daire
 Başkanlığı'na (SKS) iki Word formu verir. Bu küçük, gizlilik öncelikli web uygulaması o

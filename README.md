@@ -11,6 +11,9 @@
 > Runs with fake sample data, no password needed. Use the *“Örnek katılımcı listesiyle
 > dene”* button to load a sample participant list, then download the **Dilekçe** PDF.
 > The free server sleeps when idle, so the first load can take up to a minute.
+>
+> **In use by IEEE Ege:** [ieee-ege-etkinlik-evraki.onrender.com](https://ieee-ege-etkinlik-evraki.onrender.com) (password-protected,
+> real club configuration).
 
 A small, privacy-first web app that fills the two Word forms student clubs at
 **Ege University** submit to the Health, Culture and Sports Department (SKS) for every
