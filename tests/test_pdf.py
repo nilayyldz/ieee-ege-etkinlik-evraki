@@ -1,0 +1,67 @@
+"""Render with LibreOffice and check page counts (skipped when LibreOffice is absent)."""
+
+import re
+
+import pytest
+from fakes import fake_participants, participants_csv
+from helpers import INFO_TEMPLATE, SIGN_TEMPLATE, event_dict
+
+from app.csv_import import parse_csv
+from app.fill_info_form import fill_info_form
+from app.fill_signature_form import fill_signature_form
+from app.models import EventForm
+from app.pdf import docx_to_pdf, soffice_path
+
+pytestmark = pytest.mark.skipif(soffice_path() is None, reason="LibreOffice kurulu değil")
+
+
+def page_count(pdf: bytes) -> int:
+    return len(re.findall(rb"/Type\s*/Page(?![s\w])", pdf))
+
+
+LONG_PURPOSE = " ".join(["Etkinlik kapsamında atölyeler ve paneller düzenlenecektir."] * 8)
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {},
+        {"gozetmen_var": True},
+        {
+            "gozetmen_var": True,
+            "gozetmen": {"ad_soyad": "Deneme Gözetmen", "telefon": "+90 500 000 00 77"},
+            "amac": LONG_PURPOSE,
+            "konusmacilar": [
+                {
+                    "unvan_ad": f"Prof. Dr. Konuşmacı {i}",
+                    "gorev_kurum": "Örnek Üniversitesi",
+                    "iletisim": f"k{i}@example.com",
+                }
+                for i in range(3)
+            ],
+            "yk_index": 1,
+        },
+    ],
+)
+def test_info_form_is_single_page(club, overrides):
+    ev = EventForm(**event_dict(**overrides))
+    pdf = docx_to_pdf({"info": fill_info_form(INFO_TEMPLATE, ev, club)})["info"]
+    assert page_count(pdf) == 1
+
+
+@pytest.mark.parametrize(("n", "pages"), [(0, 2), (30, 2), (31, 4), (120, 8)])
+def test_signature_form_pages(club, n, pages):
+    people = parse_csv(participants_csv(fake_participants(n))).participants if n else []
+    doc = fill_signature_form(SIGN_TEMPLATE, EventForm(**event_dict()), club, people)
+    pdf = docx_to_pdf({"sign": doc})["sign"]
+    # 15 satır sayfaya sığmazsa (taşma) sayfa sayısı artar
+    assert page_count(pdf) == pages
+
+
+def test_temp_files_removed(club, monkeypatch, tmp_path):
+    import tempfile
+
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+    ev = EventForm(**event_dict())
+    docx_to_pdf({"info": fill_info_form(INFO_TEMPLATE, ev, club)})
+    assert list(tmp_path.iterdir()) == []

@@ -9,7 +9,9 @@ from __future__ import annotations
 
 import logging
 import shutil
-import subprocess  # nosec B404 - sabit argümanlarla, shell olmadan çağrılıyor
+
+# subprocess yalnızca LibreOffice'i sabit bir argüman listesiyle, shell olmadan çağırır.
+import subprocess  # nosec B404
 import tempfile
 import threading
 from pathlib import Path
@@ -52,7 +54,8 @@ def docx_to_pdf(documents: dict[str, bytes], timeout: int = TIMEOUT_SECONDS) -> 
                 *[str(p) for p in inputs],
             ]
             try:
-                subprocess.run(  # noqa: S603  # nosec B603 - argüman listesi, shell=False
+                # Argüman listesi + shell=False; dosya adları sabit (kullanıcı girdisi yok).
+                subprocess.run(  # noqa: S603  # nosec B603
                     cmd, check=True, timeout=timeout,
                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                 )
