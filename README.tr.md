@@ -46,8 +46,13 @@ düzenleyerek kullanabilir.
 - İsteğe bağlı gözetmen bloğu:
   - Alanların hiçbiri zorunlu değildir; boş alanlar elle doldurulacak çizgi olarak basılır.
   - TC algoritması kontrol edilir; geçersizse uyarı verilir, üretim engellenmez.
-- Çıktı, iki `.docx` dosyasını içeren bir `.zip` dosyasıdır. Sunucuda LibreOffice varsa
-  PDF'ler de eklenir.
+- Ege Üniversitesi dışından gelen konuşmacılar için özgeçmiş (CV) eklenebilir: PDF, Word
+  veya ekran görüntüsü, en fazla 5 MB. Dosya türü içeriğinden kontrol edilir; özgeçmişler
+  zip'teki `Ozgecmisler/` klasörüne konur.
+- Her form ayrı ayrı **Word veya PDF** olarak indirilebilir (telefondan doğrudan yazdırmak
+  için PDF); istenirse hepsi tek bir `.zip` dosyasında (formlar, PDF'ler ve özgeçmişler).
+- IEEE Ege maskotu **Icarus** ve arkadaşlarıyla mobil öncelikli arayüz. Link paylaşılarak
+  telefondan doldurulabilir.
 - Kişisel olmayan etkinlik alanları tarayıcıda (`localStorage`) hatırlanır.
 
 ## Güvenlik ve KVKK

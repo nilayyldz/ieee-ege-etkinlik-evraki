@@ -41,7 +41,12 @@ file.
   numbering. No CSV: an empty sheet with filled headers.
 - Optional supervisor block; every field optional (blank lines are printed for handwriting);
   TC ID checksum validation that warns but never blocks.
-- Output: a `.zip` with both `.docx` files, plus PDFs when LibreOffice is available.
+- Speakers from outside Ege University can get a CV attached (PDF, Word or a screenshot,
+  ≤5 MB). The type is checked by content, and CVs go into the zip's `Ozgecmisler/` folder.
+- Download each form separately as **Word or PDF** (handy for printing straight from a
+  phone), or everything as one `.zip` (forms + PDFs + CVs).
+- Mobile-first UI with the IEEE Ege mascot **Icarus** and friends; works from a shared link
+  on any phone.
 - Remembers *non-personal* event fields in `localStorage`.
 
 ## Security & KVKK (GDPR-like Turkish law) by design
@@ -152,7 +157,7 @@ app/            FastAPI app, form fillers, CSV import, security, static UI
 templates/      original .docx templates
 config/         yk.example.yaml (fake) — yk.yaml is git-ignored
 examples/       fake participant CSV
-scripts/        check_pii.py pre-commit guard
+scripts/        check_pii.py pre-commit guard, make_mascots.py (mascot assets)
 tests/          pytest suite (fake data via Faker tr_TR)
 ```
 

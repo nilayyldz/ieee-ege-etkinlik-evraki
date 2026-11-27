@@ -39,9 +39,10 @@ reporting.*
 | Clickjacking | `X-Frame-Options: DENY`, `frame-ancestors 'none'`. |
 | MITM | Production'da HTTPS zorunlu (308 yönlendirme) ve HSTS. |
 | CSV/formül enjeksiyonu | Her hücrenin başındaki `= + - @`, sekme ve CR temizlenir (Word çıktısında da). |
-| Büyük dosya / DoS | İstek gövdesi 4 MB (Content-Length + akış sayımı), CSV 2 MB, 2000 satır, 60 sütun, hücre 300 karakter; Pydantic alan uzunluk limitleri; uç nokta bazlı rate limit; aynı anda en fazla 2 PDF dönüşümü ve 90 sn zaman aşımı. |
-| Zip bomb | Kullanıcıdan arşiv kabul edilmez (yalnızca CSV metni). Üretilen zip sabit içerikli ve sınırlı boyutludur. |
-| Path traversal | Kullanıcı girdisi dosya yolunda hiç kullanılmaz: zip ve temp dosya adları sabittir; statik dosyalar sabit listeyle sunulur. |
+| Büyük dosya / DoS | İstek gövdesi 24 MB (Content-Length + akış sayımı), CSV 2 MB, 2000 satır, 60 sütun, hücre 300 karakter; Pydantic alan uzunluk limitleri; uç nokta bazlı rate limit; aynı anda en fazla 2 PDF dönüşümü ve 90 sn zaman aşımı. |
+| Kötü niyetli özgeçmiş (CV) dosyası | Tür, istemcinin verdiği ad/MIME'a göre değil içeriğin ilk baytlarına göre belirlenir (PDF, PNG, JPEG, WEBP, HEIC, DOC, DOCX); diğerleri reddedilir. Dosya tek tek 5 MB, toplam 15 MB ile sınırlıdır. Sunucu dosyayı açmaz veya çalıştırmaz, zip'e olduğu gibi koyar. |
+| Zip bomb | DOCX özgeçmişlerde yalnızca zip içindekiler listesi okunur (en fazla 500 girdi); hiçbir şey açılmaz. CSV dışında arşiv işlenmez. |
+| Path traversal | Kullanıcı girdisi dosya yolunda kullanılmaz: zip ve temp dosya adları sunucuda üretilir (özgeçmiş adları `01-unvan-ad.pdf` biçiminde ve yalnızca `[a-z0-9-]` karakterlerinden oluşur); statik dosyalar ve maskot görselleri başlangıçta oluşturulan sabit bir listeden sunulur. |
 | XXE | Kullanıcıdan XML/DOCX alınmaz. Yalnızca repodaki şablonlar python-docx (lxml, `resolve_entities=False`) ile okunur. |
 | Komut enjeksiyonu | LibreOffice `shell=False` ve sabit argüman listesiyle çağrılır; dosya adları sabittir. |
 | Gizli bilgilerin repoya sızması | `.gitignore` (`config/yk.yaml`, `.env`, `*.csv`, çıktılar). Pre-commit ve CI'da `scripts/check_pii.py`: algoritmaya uyan TC'ler, TR telefonları, yerel `yk.yaml`'daki isim ve telefonlar, yasaklı dosyalar. Testler yalnızca sahte veri üretir. |
