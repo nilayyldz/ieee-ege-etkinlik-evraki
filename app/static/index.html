@@ -2,20 +2,22 @@
 <html lang="tr">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="referrer" content="no-referrer">
-  <title>Etkinlik Evrakı</title>
+  <meta name="theme-color" content="#00629b">
+  <title>Etkinlik Evrakı · IEEE Ege</title>
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
   <header class="topbar">
     <div class="wrap topbar-inner">
-      <div>
+      <img class="topbar-logo" src="/static/img/icarus.webp" alt="" width="44" height="44">
+      <div class="topbar-text">
         <h1>Etkinlik Evrakı</h1>
         <p class="sub" id="club-name">SKS bilgilendirme ve katılım formları</p>
       </div>
-      <button type="button" id="logout" class="btn ghost" hidden>Çıkış</button>
+      <button type="button" id="logout" class="btn ghost on-dark" hidden>Çıkış</button>
     </div>
   </header>
 
@@ -23,23 +25,28 @@
     <div id="alerts" aria-live="polite"></div>
 
     <!-- Giriş -->
-    <section id="login-view" class="card narrow" hidden>
-      <h2>Giriş</h2>
+    <section id="login-view" class="card login" hidden>
+      <img class="login-mascot" src="/static/img/icarus.webp" alt="IEEE Ege maskotu Icarus" width="140" height="140">
+      <h2>Merhaba!</h2>
+      <p class="hint">Etkinlik evraklarını hazırlamak için topluluk şifresini girin.</p>
       <form id="login-form" autocomplete="off">
         <label for="password">Şifre</label>
         <input id="password" name="password" type="password" required autocomplete="current-password">
-        <button type="submit" class="btn primary">Giriş yap</button>
+        <button type="submit" class="btn primary block">Giriş yap</button>
       </form>
     </section>
 
     <!-- Ana form -->
     <form id="event-form" hidden novalidate autocomplete="off">
-      <section class="card">
-        <h2>Etkinlik bilgileri</h2>
+      <img class="peek" src="/static/img/icarus-peek.webp" alt="" width="230" height="86">
+
+      <section class="card" id="sec-etkinlik">
+        <img class="mascot" src="/static/img/not.webp" alt="" width="84" height="84">
+        <h2><span class="step">1</span> Etkinlik bilgileri</h2>
         <div class="grid">
           <div class="field">
             <label for="etkinlik_adi">Etkinlik adı *</label>
-            <input id="etkinlik_adi" name="etkinlik_adi" maxlength="200" required>
+            <input id="etkinlik_adi" name="etkinlik_adi" maxlength="200" required enterkeyhint="next">
           </div>
           <div class="field">
             <label for="etkinlik_turu">Etkinlik türü</label>
@@ -54,17 +61,17 @@
             <input id="ilce" name="ilce" maxlength="120" placeholder="Bornova">
           </div>
           <div class="field">
-            <span class="label">Kampüs</span>
-            <div class="segmented" role="radiogroup">
-              <label><input type="radio" name="kampus" value="ici" checked> İçi</label>
-              <label><input type="radio" name="kampus" value="disi"> Dışı</label>
+            <span class="label" id="kampus-label">Kampüs</span>
+            <div class="segmented" role="radiogroup" aria-labelledby="kampus-label">
+              <label><input type="radio" name="kampus" value="ici" checked><span>İçi</span></label>
+              <label><input type="radio" name="kampus" value="disi"><span>Dışı</span></label>
             </div>
           </div>
           <div class="field">
-            <span class="label">Afiş</span>
-            <div class="segmented" role="radiogroup">
-              <label><input type="radio" name="afis" value="1"> Var</label>
-              <label><input type="radio" name="afis" value="0" checked> Yok</label>
+            <span class="label" id="afis-label">Afiş</span>
+            <div class="segmented" role="radiogroup" aria-labelledby="afis-label">
+              <label><input type="radio" name="afis" value="1"><span>Var</span></label>
+              <label><input type="radio" name="afis" value="0" checked><span>Yok</span></label>
             </div>
           </div>
           <div class="field span-2">
@@ -100,17 +107,18 @@
         </div>
       </section>
 
-      <section class="card">
-        <div class="card-head">
-          <h2>Konuşmacılar</h2>
-          <button type="button" id="add-speaker" class="btn ghost">+ Konuşmacı ekle</button>
-        </div>
+      <section class="card" id="sec-konusmaci">
+        <img class="mascot" src="/static/img/konusmaci.webp" alt="" width="84" height="84">
+        <h2><span class="step">2</span> Konuşmacılar</h2>
+        <p class="hint">Ege Üniversitesi dışından gelen konuşmacılar için özgeçmiş (CV) gerekir: PDF, Word ya da ekran görüntüsü (en fazla 5 MB). Özgeçmişler zip içindeki <em>Ozgecmisler</em> klasörüne eklenir.</p>
         <div id="speakers"></div>
-        <p class="hint" id="no-speakers">Konuşmacı yok.</p>
+        <div class="empty" id="no-speakers">Henüz konuşmacı yok.</div>
+        <button type="button" id="add-speaker" class="btn ghost block-mobile">+ Konuşmacı ekle</button>
       </section>
 
-      <section class="card">
-        <h2>Dilekçe</h2>
+      <section class="card" id="sec-dilekce">
+        <img class="mascot" src="/static/img/kalem.webp" alt="" width="84" height="84">
+        <h2><span class="step">3</span> Dilekçe</h2>
         <div class="grid">
           <div class="field">
             <label for="dilekce_tarihi">Dilekçe tarihi *</label>
@@ -123,16 +131,16 @@
         </div>
       </section>
 
-      <section class="card">
-        <div class="card-head">
-          <h2>Gözetmen</h2>
-          <label class="switch">
-            <input type="checkbox" id="gozetmen_var" name="gozetmen_var">
-            <span>Gözetmen var mı?</span>
-          </label>
-        </div>
+      <section class="card" id="sec-gozetmen">
+        <img class="mascot" src="/static/img/gozetmen.webp" alt="" width="84" height="84">
+        <h2><span class="step">4</span> Gözetmen</h2>
+        <label class="switch">
+          <input type="checkbox" id="gozetmen_var" name="gozetmen_var" role="switch">
+          <span class="track" aria-hidden="true"></span>
+          <span>Gözetmen var</span>
+        </label>
         <div id="gozetmen-fields" class="grid" hidden>
-          <p class="hint span-2">Alanların hiçbiri zorunlu değil; boş bırakılanlar çıktıda elle doldurulacak boş çizgi olarak basılır.</p>
+          <p class="hint span-2">Hiçbir alan zorunlu değil; boş bırakılanlar çıktıda elle doldurulacak boş çizgi olarak basılır.</p>
           <div class="field span-2">
             <label for="g_ad">Ad Soyad</label>
             <input id="g_ad" maxlength="120" autocomplete="off">
@@ -148,51 +156,93 @@
         </div>
       </section>
 
-      <section class="card">
-        <h2>Katılımcılar (isteğe bağlı)</h2>
-        <p class="hint">Google Forms yanıtlarının CSV dosyası. Dosya sunucuda saklanmaz; yalnızca bu istek için bellekte işlenir. CSV yüklenmezse boş satırlı katılım formu üretilir.</p>
-        <div class="grid">
-          <div class="field span-2">
-            <label for="csv">CSV dosyası</label>
-            <input id="csv" type="file" accept=".csv,text/csv">
-          </div>
-          <label class="check span-2"><input type="checkbox" id="sort_by_name"> İsme göre sırala</label>
-        </div>
+      <section class="card" id="sec-katilimci">
+        <img class="mascot" src="/static/img/grafik.webp" alt="" width="84" height="84">
+        <h2><span class="step">5</span> Katılımcılar <small>(isteğe bağlı)</small></h2>
+        <p class="hint">Google Forms yanıtlarının CSV dosyası. Dosya sunucuda saklanmaz. CSV yüklenmezse satırları boş bir katılım formu üretilir.</p>
+        <label class="dropzone" for="csv">
+          <input id="csv" type="file" accept=".csv,text/csv">
+          <span class="dz-title" id="csv-label">CSV dosyası seç</span>
+          <span class="hint">Dokun veya sürükleyip bırak</span>
+        </label>
+        <label class="check"><input type="checkbox" id="sort_by_name"> İsme göre sırala</label>
         <div id="mapping" hidden>
           <h3>Sütun eşleştirme</h3>
           <p class="hint">Otomatik eşleşmeyen sütunları buradan seçebilirsiniz.</p>
           <div id="mapping-fields" class="grid"></div>
         </div>
+        <div id="preview" hidden>
+          <h3>Önizleme</h3>
+          <p id="preview-summary" class="hint"></p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>#</th><th>Öğrenci No</th><th>TC (maskeli)</th><th>Ad Soyad</th><th>Fakülte/Bölüm</th><th>Telefon (maskeli)</th></tr></thead>
+              <tbody id="preview-rows"></tbody>
+            </table>
+          </div>
+        </div>
       </section>
 
-      <div class="actions">
-        <button type="button" id="preview-btn" class="btn">Önizle</button>
-        <button type="submit" id="generate-btn" class="btn primary" disabled>Belgeleri indir (.zip)</button>
-      </div>
-
-      <section id="preview" class="card" hidden>
-        <h2>Önizleme</h2>
-        <p id="preview-summary"></p>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>#</th><th>Öğrenci No</th><th>TC (maskeli)</th><th>Ad Soyad</th><th>Fakülte/Bölüm</th><th>Telefon (maskeli)</th></tr></thead>
-            <tbody id="preview-rows"></tbody>
-          </table>
+      <section class="card download" id="sec-indir">
+        <img class="mascot" src="/static/img/ucak.webp" alt="" width="84" height="84">
+        <h2><span class="step">6</span> Belgeleri indir</h2>
+        <p class="hint" id="pdf-hint"></p>
+        <div class="dl-grid">
+          <div class="dl-item">
+            <span class="dl-name">Bilgilendirme formu</span>
+            <div class="dl-buttons">
+              <button type="button" class="btn" data-output="bilgilendirme_pdf">PDF</button>
+              <button type="button" class="btn" data-output="bilgilendirme_docx">Word</button>
+            </div>
+          </div>
+          <div class="dl-item">
+            <span class="dl-name">Katılım (imza) formu</span>
+            <div class="dl-buttons">
+              <button type="button" class="btn" data-output="imza_pdf">PDF</button>
+              <button type="button" class="btn" data-output="imza_docx">Word</button>
+            </div>
+          </div>
         </div>
+        <button type="button" class="btn primary block" data-output="zip">Hepsini tek dosyada indir (.zip)</button>
+        <p class="hint center">Zip; iki formu (Word + varsa PDF) ve konuşmacı özgeçmişlerini içerir.</p>
       </section>
     </form>
   </main>
 
-  <footer class="wrap foot">
-    Kişisel veriler sunucuda saklanmaz. Tarayıcıda yalnızca kişisel olmayan etkinlik alanları hatırlanır.
+  <!-- Mobil: alttaki kısayol çubuğu -->
+  <div class="mobile-bar" id="mobile-bar" hidden>
+    <a href="#sec-indir" class="btn primary block">Belgeleri indir ↓</a>
+  </div>
+
+  <!-- Hazırlanıyor -->
+  <div class="overlay" id="busy" hidden>
+    <div class="overlay-card">
+      <img class="fly" src="/static/img/ucak.webp" alt="" width="140" height="140">
+      <p>Belgeler hazırlanıyor…</p>
+    </div>
+  </div>
+
+  <footer class="foot">
+    <img class="group" src="/static/img/group.webp" alt="IEEE Ege maskotları" width="900" height="300" loading="lazy">
+    <p class="wrap">Kişisel veriler sunucuda saklanmaz. Tarayıcıda yalnızca kişisel olmayan etkinlik alanları hatırlanır.</p>
   </footer>
 
   <template id="speaker-tpl">
-    <div class="speaker grid">
-      <div class="field"><label>Unvan, Ad Soyad</label><input data-k="unvan_ad" maxlength="120"></div>
-      <div class="field"><label>Görev / Kurum</label><input data-k="gorev_kurum" maxlength="300"></div>
-      <div class="field"><label>GSM / E-posta</label><input data-k="iletisim" maxlength="300"></div>
-      <div class="field end"><button type="button" class="btn ghost danger remove">Kaldır</button></div>
+    <div class="speaker">
+      <div class="speaker-head">
+        <strong class="speaker-no"></strong>
+        <button type="button" class="btn ghost danger small remove">Kaldır</button>
+      </div>
+      <div class="grid">
+        <div class="field"><label>Unvan, Ad Soyad</label><input data-k="unvan_ad" maxlength="120"></div>
+        <div class="field"><label>Görev / Kurum</label><input data-k="gorev_kurum" maxlength="300"></div>
+        <div class="field span-2"><label>GSM / E-posta</label><input data-k="iletisim" maxlength="300"></div>
+        <label class="check span-2"><input type="checkbox" class="ege"> Ege Üniversitesi mensubu (CV gerekmez)</label>
+        <label class="dropzone small span-2 cv-zone">
+          <input type="file" class="cv" accept=".pdf,.doc,.docx,image/*">
+          <span class="dz-title cv-label">Özgeçmiş ekle (PDF, Word veya görsel)</span>
+        </label>
+      </div>
     </div>
   </template>
 

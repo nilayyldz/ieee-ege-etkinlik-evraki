@@ -1,6 +1,6 @@
 /* Etkinlik Evrakı — istemci tarafı.
- * Kişisel veriler (katılımcılar, gözetmen, konuşmacılar) localStorage'a YAZILMAZ.
- * Sunucudan gelen veriler DOM'a yalnızca textContent ile eklenir (XSS'e karşı).
+ * Kişisel veriler (katılımcılar, gözetmen, konuşmacılar, özgeçmişler) localStorage'a
+ * YAZILMAZ. Sunucudan gelen veriler DOM'a yalnızca textContent ile eklenir (XSS'e karşı).
  */
 (() => {
   "use strict";
@@ -13,9 +13,13 @@
     "ulasim_konaklama", "amac",
   ];
   const MAX_CSV_BYTES = 2 * 1024 * 1024;
+  const MAX_CV_BYTES = 5 * 1024 * 1024;
+  const CV_EXT = /\.(pdf|docx?|png|jpe?g|webp|heic|heif)$/i;
+  const IMG = (name) => `/static/img/${name}`;
 
-  const $ = (sel) => document.querySelector(sel);
-  const state = { csrf: "", csv: null, mapping: {}, previewed: false };
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+  const state = { csrf: "", csv: null, mapping: {}, previewed: false, pdf: false };
 
   // ---------------------------------------------------------------- yardımcılar
   function el(tag, text, cls) {
@@ -25,19 +29,30 @@
     return node;
   }
 
-  function showAlert(kind, title, items) {
+  const MASCOT_FOR = { error: "soru.webp", warn: "soru.webp", ok: "parti.webp" };
+
+  function showAlert(kind, title, items, mascot) {
     const box = el("div", undefined, `alert ${kind}`);
-    box.appendChild(el("strong", title));
+    const img = el("img");
+    img.src = IMG(mascot || MASCOT_FOR[kind]);
+    img.alt = "";
+    const body = el("div");
+    body.appendChild(el("strong", title));
     if (items && items.length) {
       const ul = el("ul");
       items.forEach((t) => ul.appendChild(el("li", t)));
-      box.appendChild(ul);
+      body.appendChild(ul);
     }
+    box.append(img, body);
     $("#alerts").appendChild(box);
     box.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 
   function clearAlerts() { $("#alerts").replaceChildren(); }
+
+  function formatSize(bytes) {
+    return bytes < 1024 * 1024 ? `${Math.ceil(bytes / 1024)} KB` : `${(bytes / 1048576).toFixed(1)} MB`;
+  }
 
   async function api(method, url, body) {
     const opts = { method, credentials: "same-origin", headers: {} };
@@ -60,6 +75,7 @@
         }
         if (data.hatalar) items = data.hatalar.map((h) => `${h.alan}: ${h.mesaj}`);
       } catch (_) { /* JSON değil */ }
+      if (res.status === 413) detail = "Gönderilen dosyalar çok büyük.";
       const err = new Error(detail);
       err.items = items;
       err.status = res.status;
@@ -72,20 +88,26 @@
     try { return fn(window.localStorage); } catch (_) { return undefined; }
   }
 
+  function readFileAsBase64(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result).split(",", 2)[1] || "");
+      reader.onerror = () => reject(new Error("Dosya okunamadı."));
+      reader.readAsDataURL(file);
+    });
+  }
+
   // ---------------------------------------------------------------- form verisi
   const form = () => $("#event-form");
 
   function fieldValue(name) {
     const f = form().elements[name];
-    if (!f) return "";
-    if (f instanceof RadioNodeList) return f.value;
-    return f.value;
+    return f ? f.value : "";
   }
 
   function setFieldValue(name, value) {
     const f = form().elements[name];
-    if (!f || value === undefined || value === null) return;
-    f.value = value;
+    if (f && typeof value === "string") f.value = value;
   }
 
   function saveNonPersonal() {
@@ -99,25 +121,28 @@
     if (!raw) return;
     try {
       const data = JSON.parse(raw);
-      PERSISTED.forEach((k) => {
-        if (typeof data[k] === "string") setFieldValue(k, data[k]);
-      });
+      PERSISTED.forEach((k) => setFieldValue(k, data[k]));
     } catch (_) { /* bozuk kayıt: yok say */ }
-  }
-
-  function speakers() {
-    return [...document.querySelectorAll("#speakers .speaker")].map((row) => {
-      const o = {};
-      row.querySelectorAll("input[data-k]").forEach((i) => { o[i.dataset.k] = i.value.trim(); });
-      return o;
-    });
   }
 
   function supervisor() {
     return { ad_soyad: $("#g_ad").value.trim(), telefon: $("#g_tel").value.trim(), tc: $("#g_tc").value.trim() };
   }
 
-  function eventPayload() {
+  async function speakers() {
+    const rows = $$("#speakers .speaker");
+    return Promise.all(rows.map(async (row) => {
+      const o = { ege_mensubu: $(".ege", row).checked };
+      $$("input[data-k]", row).forEach((i) => { o[i.dataset.k] = i.value.trim(); });
+      const file = row._cvFile;
+      if (file && !o.ege_mensubu) {
+        o.cv = { filename: file.name.slice(-120), content_b64: await readFileAsBase64(file) };
+      }
+      return o;
+    }));
+  }
+
+  async function eventPayload() {
     const opt = (v) => (v ? v : null);
     return {
       etkinlik_adi: fieldValue("etkinlik_adi").trim(),
@@ -133,7 +158,7 @@
       bitis_saati: opt(fieldValue("bitis_saati")),
       ulasim_konaklama: fieldValue("ulasim_konaklama").trim(),
       amac: fieldValue("amac").trim(),
-      konusmacilar: speakers(),
+      konusmacilar: await speakers(),
       dilekce_tarihi: fieldValue("dilekce_tarihi"),
       yk_index: Number(fieldValue("yk_index") || 0),
       gozetmen_var: $("#gozetmen_var").checked,
@@ -142,18 +167,40 @@
   }
 
   // ---------------------------------------------------------------- konuşmacılar
-  function addSpeaker() {
-    const node = $("#speaker-tpl").content.firstElementChild.cloneNode(true);
-    node.querySelector(".remove").addEventListener("click", () => { node.remove(); updateSpeakersHint(); });
-    $("#speakers").appendChild(node);
-    updateSpeakersHint();
-    node.querySelector("input").focus();
+  function renumberSpeakers() {
+    const rows = $$("#speakers .speaker");
+    rows.forEach((row, i) => { $(".speaker-no", row).textContent = `${i + 1}. konuşmacı`; });
+    $("#no-speakers").hidden = rows.length > 0;
+    $("#add-speaker").disabled = rows.length >= 10;
   }
 
-  function updateSpeakersHint() {
-    const n = document.querySelectorAll("#speakers .speaker").length;
-    $("#no-speakers").hidden = n > 0;
-    $("#add-speaker").disabled = n >= 10;
+  function addSpeaker() {
+    const node = $("#speaker-tpl").content.firstElementChild.cloneNode(true);
+    const zone = $(".cv-zone", node);
+    const label = $(".cv-label", node);
+    $(".remove", node).addEventListener("click", () => { node.remove(); renumberSpeakers(); });
+    $(".ege", node).addEventListener("change", (e) => node.classList.toggle("internal", e.target.checked));
+    $(".cv", node).addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      node._cvFile = null;
+      zone.classList.remove("has-file");
+      label.textContent = "Özgeçmiş ekle (PDF, Word veya görsel)";
+      if (!file) return;
+      if (!CV_EXT.test(file.name)) { showAlert("error", "Özgeçmiş PDF, Word (.doc/.docx) veya görsel olmalı."); e.target.value = ""; return; }
+      if (file.size > MAX_CV_BYTES) { showAlert("error", "Özgeçmiş dosyası en fazla 5 MB olabilir."); e.target.value = ""; return; }
+      node._cvFile = file;
+      zone.classList.add("has-file");
+      label.textContent = `✓ ${file.name} (${formatSize(file.size)})`;
+    });
+    setupDropzone(zone);
+    $("#speakers").appendChild(node);
+    renumberSpeakers();
+    $("input[data-k]", node).focus();
+  }
+
+  function setupDropzone(zone) {
+    ["dragenter", "dragover"].forEach((t) => zone.addEventListener(t, () => zone.classList.add("drag")));
+    ["dragleave", "drop"].forEach((t) => zone.addEventListener(t, () => zone.classList.remove("drag")));
   }
 
   // ---------------------------------------------------------------- amaç önizleme
@@ -166,34 +213,29 @@
       if (!adi || !yer) { $("#amac-preview").textContent = "—"; return; }
       try {
         const res = await api("POST", "/api/purpose", { etkinlik_adi: adi, yer });
-        const data = await res.json();
-        $("#amac-preview").textContent = data.amac || "—";
+        $("#amac-preview").textContent = (await res.json()).amac || "—";
       } catch (_) { /* önizleme kritik değil */ }
     }, 400);
   }
 
   // ---------------------------------------------------------------- CSV
-  function readFileAsBase64(file) {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result).split(",", 2)[1] || "");
-      reader.onerror = () => reject(new Error("Dosya okunamadı."));
-      reader.readAsDataURL(file);
-    });
-  }
-
   async function onCsvChange() {
     state.csv = null;
     state.mapping = {};
     state.previewed = false;
-    $("#generate-btn").disabled = true;
     $("#mapping").hidden = true;
+    $("#preview").hidden = true;
+    const zone = $("#csv").closest(".dropzone");
+    zone.classList.remove("has-file");
+    $("#csv-label").textContent = "CSV dosyası seç";
     const file = $("#csv").files[0];
     if (!file) return;
     clearAlerts();
     if (!/\.csv$/i.test(file.name)) { showAlert("error", "Yalnızca .csv dosyaları kabul edilir."); $("#csv").value = ""; return; }
     if (file.size > MAX_CSV_BYTES) { showAlert("error", "CSV dosyası çok büyük (en fazla 2 MB)."); $("#csv").value = ""; return; }
     state.csv = { filename: file.name.slice(-120), content_b64: await readFileAsBase64(file) };
+    zone.classList.add("has-file");
+    $("#csv-label").textContent = `✓ ${file.name}`;
     await runPreview();
   }
 
@@ -213,7 +255,6 @@
       sel.addEventListener("change", () => {
         state.mapping[f.key] = sel.value;
         state.previewed = false;
-        $("#generate-btn").disabled = true;
         runPreview();
       });
       wrap.append(label, sel);
@@ -230,72 +271,80 @@
       [r.sira, r.ogrenci_no, r.tc, r.ad_soyad, r.bolum, r.telefon].forEach((v) => tr.appendChild(el("td", String(v))));
       tbody.appendChild(tr);
     });
-    const pages = Math.max(1, Math.ceil(data.count / 30));
-    let summary = state.csv
-      ? `${data.count} katılımcı · katılım formu ${pages} blok (her blok 30 kişi)`
-      : "CSV yüklenmedi: satırları boş, başlıkları dolu bir katılım formu üretilecek.";
+    const blocks = Math.max(1, Math.ceil(data.count / 30));
+    let summary = `${data.count} katılımcı · katılım formu ${blocks} blok (her blok 30 kişi)`;
     if (data.duplicates_removed) summary += ` · ${data.duplicates_removed} tekrar çıkarıldı`;
     $("#preview-summary").textContent = summary;
-    $("#preview").hidden = false;
+    $("#preview").hidden = !state.csv;
   }
 
-  async function runPreview() {
-    clearAlerts();
-    try {
-      const res = await api("POST", "/api/preview", {
-        csv: state.csv,
-        mapping: state.mapping,
-        sort_by_name: $("#sort_by_name").checked,
-        gozetmen: $("#gozetmen_var").checked ? supervisor() : null,
-      });
-      const data = await res.json();
-      if (state.csv) renderMapping(data);
-      renderPreview(data);
-      if (data.warnings.length) showAlert("warn", "Uyarılar", data.warnings);
-      state.previewed = true;
-      $("#generate-btn").disabled = false;
-    } catch (err) {
-      handleError(err);
-    }
+  async function runPreview({ quiet = false } = {}) {
+    if (!quiet) clearAlerts();
+    const res = await api("POST", "/api/preview", {
+      csv: state.csv,
+      mapping: state.mapping,
+      sort_by_name: $("#sort_by_name").checked,
+      gozetmen: $("#gozetmen_var").checked ? supervisor() : null,
+    });
+    const data = await res.json();
+    if (state.csv) renderMapping(data);
+    renderPreview(data);
+    if (data.warnings.length) showAlert("warn", "Uyarılar", data.warnings);
+    state.previewed = true;
   }
 
-  // ---------------------------------------------------------------- üretim
-  async function generate(ev) {
-    ev.preventDefault();
-    if (!state.previewed) { await runPreview(); if (!state.previewed) return; }
+  // ---------------------------------------------------------------- indirme
+  function filenameFrom(res, fallback) {
+    const m = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") || "");
+    return m ? m[1] : fallback;
+  }
+
+  function saveBlob(blob, name) {
+    const url = URL.createObjectURL(blob);
+    const a = el("a");
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  }
+
+  function missingCvWarnings() {
+    return $$("#speakers .speaker")
+      .map((row, i) => (!$(".ege", row).checked && !row._cvFile && $("input[data-k]", row).value.trim() ? `${i + 1}. konuşmacı için özgeçmiş eklenmedi.` : null))
+      .filter(Boolean);
+  }
+
+  async function download(output) {
     clearAlerts();
-    const btn = $("#generate-btn");
-    btn.disabled = true;
-    btn.textContent = "Hazırlanıyor…";
+    const busy = $("#busy");
+    busy.hidden = false;
     try {
+      if (!state.previewed) await runPreview({ quiet: true });
       const res = await api("POST", "/api/generate", {
-        event: eventPayload(),
-        csv: state.csv,
+        event: await eventPayload(),
+        csv: output.startsWith("bilgilendirme") ? null : state.csv,
         mapping: state.mapping,
         sort_by_name: $("#sort_by_name").checked,
+        output,
       });
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = el("a");
-      a.href = url;
-      a.download = "etkinlik-evraklari.zip";
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      const notes = res.headers.get("X-Evrak-Notes") || "";
-      showAlert("ok", "Belgeler indirildi.", notes.includes("pdf-failed") ? ["PDF dönüşümü başarısız oldu; yalnızca .docx dosyaları eklendi."] : []);
+      const name = filenameFrom(res, "etkinlik-evraki");
+      saveBlob(await res.blob(), name);
+      const notes = [];
+      if ((res.headers.get("X-Evrak-Notes") || "").includes("pdf-failed")) notes.push("PDF dönüşümü başarısız oldu; yalnızca Word dosyaları eklendi.");
+      if (output === "zip" || output.startsWith("bilgilendirme")) notes.push(...missingCvWarnings());
+      showAlert("ok", `Hazır! ${name} indirildi.`, notes);
       saveNonPersonal();
     } catch (err) {
       handleError(err);
     } finally {
-      btn.disabled = false;
-      btn.textContent = "Belgeleri indir (.zip)";
+      busy.hidden = true;
     }
   }
 
   function handleError(err) {
-    if (err.status === 401) { showLogin(); }
+    if (err.status === 401) showLogin();
     showAlert("error", err.message || "Bir hata oluştu.", err.items || []);
   }
 
@@ -304,6 +353,7 @@
     $("#login-view").hidden = false;
     $("#event-form").hidden = true;
     $("#logout").hidden = true;
+    $("#mobile-bar").hidden = true;
     $("#password").focus();
   }
 
@@ -321,31 +371,50 @@
 
   async function logout() {
     try { await api("POST", "/api/logout", {}); } catch (_) { /* yok say */ }
-    window.location.reload();
+    $("#event-form").hidden = true;
+    $("#mobile-bar").hidden = true;
+    clearAlerts();
+    showAlert("ok", "Görüşmek üzere!", [], "baybay.webp");
+    setTimeout(() => window.location.reload(), 1200);
+  }
+
+  function watchDownloadSection() {
+    if (!("IntersectionObserver" in window)) return;
+    const bar = $("#mobile-bar");
+    new IntersectionObserver((entries) => {
+      entries.forEach((e) => { bar.hidden = e.isIntersecting || $("#event-form").hidden; });
+    }, { threshold: 0.1 }).observe($("#sec-indir"));
   }
 
   async function startApp(authRequired) {
-    const res = await api("GET", "/api/config");
-    const cfg = await res.json();
+    const cfg = await (await api("GET", "/api/config")).json();
     $("#club-name").textContent = cfg.topluluk_adi;
     const sel = $("#yk_index");
     sel.replaceChildren();
     cfg.yonetim_kurulu.forEach((m) => sel.appendChild(new Option(`${m.ad} — ${m.gorev}`, String(m.index))));
     $("#dilekce_tarihi").value = cfg.today;
     restoreNonPersonal();
+    state.pdf = cfg.pdf_available;
+    $$('[data-output$="_pdf"]').forEach((b) => {
+      b.disabled = !state.pdf;
+      if (!state.pdf) b.title = "Sunucuda PDF üretimi kapalı";
+    });
+    $("#pdf-hint").textContent = state.pdf
+      ? "Telefondan doğrudan yazdırmak için PDF'i seçin."
+      : "Bu sunucuda PDF üretimi kapalı; Word (.docx) olarak indirebilirsiniz.";
     if (cfg.warnings.length) showAlert("warn", cfg.using_example ? "Örnek yapılandırma kullanılıyor" : "Yapılandırma uyarıları", cfg.warnings);
-    if (!cfg.pdf_available) $("#generate-btn").title = "Sunucuda LibreOffice yok: yalnızca .docx üretilecek.";
     $("#login-view").hidden = true;
     $("#event-form").hidden = false;
+    $("#mobile-bar").hidden = false;
     $("#logout").hidden = !authRequired;
-    updateSpeakersHint();
+    renumberSpeakers();
     schedulePurpose();
+    watchDownloadSection();
   }
 
   async function init() {
     try {
-      const res = await api("GET", "/api/session");
-      const s = await res.json();
+      const s = await (await api("GET", "/api/session")).json();
       state.csrf = s.csrf;
       if (s.auth_required && !s.authenticated) showLogin();
       else await startApp(s.auth_required);
@@ -359,11 +428,12 @@
     $("#login-form").addEventListener("submit", login);
     $("#logout").addEventListener("click", logout);
     $("#add-speaker").addEventListener("click", addSpeaker);
-    $("#gozetmen_var").addEventListener("change", (e) => { $("#gozetmen-fields").hidden = !e.target.checked; });
+    $("#gozetmen_var").addEventListener("change", (e) => { $("#gozetmen-fields").hidden = !e.target.checked; state.previewed = false; });
     $("#csv").addEventListener("change", onCsvChange);
-    $("#sort_by_name").addEventListener("change", () => { if (state.csv) runPreview(); });
-    $("#preview-btn").addEventListener("click", runPreview);
-    $("#event-form").addEventListener("submit", generate);
+    setupDropzone($("#csv").closest(".dropzone"));
+    $("#sort_by_name").addEventListener("change", () => { state.previewed = false; if (state.csv) runPreview().catch(handleError); });
+    $$("[data-output]").forEach((b) => b.addEventListener("click", () => download(b.dataset.output)));
+    $("#event-form").addEventListener("submit", (e) => e.preventDefault());
     ["etkinlik_adi", "yer"].forEach((id) => $(`#${id}`).addEventListener("input", schedulePurpose));
     $("#event-form").addEventListener("change", (e) => {
       if (PERSISTED.includes(e.target.name)) saveNonPersonal();
