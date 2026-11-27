@@ -1,0 +1,71 @@
+"""Runtime settings from environment variables (never hard-coded secrets)."""
+
+from __future__ import annotations
+
+import os
+import secrets
+from collections.abc import Mapping
+from dataclasses import dataclass
+from pathlib import Path
+
+
+class SettingsError(RuntimeError):
+    pass
+
+
+PLACEHOLDER_VALUES = frozenset({"change-me", "changeme", ""})  # .env.example değerleri
+
+
+def _flag(env: Mapping[str, str], key: str, default: bool) -> bool:
+    raw = env.get(key)
+    if raw is None or raw == "":
+        return default
+    return raw.strip().lower() in {"1", "true", "yes", "on"}
+
+
+@dataclass(frozen=True)
+class Settings:
+    env: str
+    secret_key: str
+    password: str | None
+    trust_proxy: bool
+    force_https: bool
+    enable_pdf: bool
+    config_path: Path | None
+    max_body_bytes: int = 4 * 1024 * 1024
+    session_max_age: int = 8 * 3600
+
+    @property
+    def production(self) -> bool:
+        return self.env == "production"
+
+    @property
+    def auth_required(self) -> bool:
+        return bool(self.password)
+
+
+def load_settings(env: Mapping[str, str] | None = None) -> Settings:
+    env = os.environ if env is None else env
+    app_env = env.get("APP_ENV", "production").strip().lower()
+    production = app_env == "production"
+
+    secret = env.get("SECRET_KEY", "")
+    password = env.get("APP_PASSWORD") or None
+    if production:
+        if len(secret) < 32 or secret in PLACEHOLDER_VALUES:
+            raise SettingsError("Production için en az 32 karakterlik SECRET_KEY gerekli.")
+        if not password or password in PLACEHOLDER_VALUES or len(password) < 10:
+            raise SettingsError("Production için en az 10 karakterlik APP_PASSWORD gerekli.")
+    elif not secret:
+        secret = secrets.token_urlsafe(48)  # geliştirme: her açılışta yeni anahtar
+
+    cfg = env.get("YK_CONFIG_PATH")
+    return Settings(
+        env=app_env,
+        secret_key=secret,
+        password=password,
+        trust_proxy=_flag(env, "TRUST_PROXY", False),
+        force_https=_flag(env, "FORCE_HTTPS", production),
+        enable_pdf=_flag(env, "ENABLE_PDF", True),
+        config_path=Path(cfg) if cfg else None,
+    )
