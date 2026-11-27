@@ -1,6 +1,6 @@
 # Etkinlik Evrakı — SKS Event Form Filler
 
-[![CI](https://github.com/OWNER/REPO/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/REPO/actions/workflows/ci.yml)
+[![CI](https://github.com/nilayyldz/ieee-ege-etkinlik-evraki/actions/workflows/ci.yml/badge.svg)](https://github.com/nilayyldz/ieee-ege-etkinlik-evraki/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue.svg)](pyproject.toml)
 

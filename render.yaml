@@ -1,0 +1,20 @@
+# Render Blueprint: herkese açık PORTFOLYO DEMOSU (sahte veriler, şifresiz).
+# Topluluğun gerçek sunucusu bu dosyayla KURULMAZ; o, şifre ve gerçek yk.yaml ile
+# ayrıca oluşturulur (bkz. README → Deploying for free).
+services:
+  - type: web
+    name: ieee-ege-evrak-demo
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: DEMO_MODE
+        value: "1"
+      - key: TRUST_PROXY
+        value: "1"
+      - key: SECRET_KEY
+        generateValue: true
