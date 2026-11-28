@@ -108,19 +108,23 @@ def _fill_speakers(doc: DocxDocument, speakers: list[Speaker]) -> None:
 
 
 def _fill_signatures(
-    doc: DocxDocument, club: ClubConfig, manager: Person, petition_date: str
+    doc: DocxDocument, club: ClubConfig, manager: Person | None, petition_date: str
 ) -> None:
+    """manager=None: YK kutusu elle doldurulmak üzere boş bırakılır (yalnızca tarih yazılır)."""
     left, right = du.row_cells(doc.tables[4].rows[0])
+    right_values = (
+        (manager.ad, tr_title(manager.gorev), manager.telefon) if manager else (None, None, BLANK)
+    )
     for c, name, title, phone in (
         (left, club.danisman.unvan_ad, None, club.danisman.telefon),
-        (right, manager.ad, tr_title(manager.gorev), manager.telefon),
+        (right, *right_values),
     ):
         width = du.cell_width_pt(c)
         for p in c.paragraphs:
             avail = (width - du.paragraph_indent_pt(p)) if width else None
             if DATE_RE.search(p.text):
                 du.recentre_replace(p, DATE_RE, petition_date, avail)
-            elif NAME_RE.search(p.text):
+            elif name and NAME_RE.search(p.text):
                 du.recentre_replace(p, NAME_RE, name, avail)
             elif PHONE_PLACEHOLDER in p.text:
                 du.recentre_replace(p, re.escape(PHONE_PLACEHOLDER), phone, avail)
@@ -186,15 +190,14 @@ def _fix_trailing_layout(doc: DocxDocument, supervisor: Supervisor | None) -> No
 def fill_info_form(
     template: bytes, event: EventForm, club: ClubConfig
 ) -> bytes:
-    if event.yk_index >= len(club.yonetim_kurulu):
+    if event.yk_index is not None and event.yk_index >= len(club.yonetim_kurulu):
         raise ValueError("Seçilen yönetim kurulu üyesi bulunamadı.")
+    manager = None if event.yk_index is None else club.yonetim_kurulu[event.yk_index]
     doc = du.load(template)
     _fill_title(doc, club)
     _fill_details(doc, event)
     _fill_purpose(doc, event, club)
     _fill_speakers(doc, event.konusmacilar)
-    _fill_signatures(
-        doc, club, club.yonetim_kurulu[event.yk_index], format_date(event.dilekce_tarihi)
-    )
+    _fill_signatures(doc, club, manager, format_date(event.dilekce_tarihi))
     _fix_trailing_layout(doc, event.gozetmen if event.gozetmen_var else None)
     return du.save(doc)

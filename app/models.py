@@ -80,7 +80,8 @@ class EventForm(_Base):
     amac: Long = ""
     konusmacilar: list[Speaker] = Field(default_factory=list, max_length=MAX_SPEAKERS)
     dilekce_tarihi: date
-    yk_index: int = Field(default=0, ge=0, le=100)
+    # None: imzalayan YK üyesi boş bırakılır (elle doldurulacak)
+    yk_index: int | None = Field(default=0, ge=0, le=100)
     gozetmen_var: bool = False
     gozetmen: Supervisor = Field(default_factory=Supervisor)
 
