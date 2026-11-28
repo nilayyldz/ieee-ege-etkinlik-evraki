@@ -288,3 +288,4 @@ th { color: var(--muted); font-weight: 600; background: var(--field); position: 
 @media (max-width: 640px) {
   .member-row { grid-template-columns: 1fr; padding-bottom: 8px; border-bottom: 1px dashed var(--line); }
 }
+.credit { margin-top: 4px; }
