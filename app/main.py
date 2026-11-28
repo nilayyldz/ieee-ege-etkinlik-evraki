@@ -45,12 +45,14 @@ from app.security import (
 from app.service import PdfUnavailable, Templates, pdf_available, preview
 from app.service import generate as build_output
 from app.settings import Settings, load_settings
+from app.validators import normalize_phone
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 ROOT = STATIC_DIR.parent.parent
 IMAGE_NAME_RE = re.compile(r"[a-z0-9][a-z0-9-]{0,60}\.(webp|png|svg)")
 TZ = ZoneInfo("Europe/Istanbul")
-KVKK_VERSION = "2026-11-28"
+KVKK_VERSION = "2026-11-28.2"
+EMAIL_RE = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
 logger = logging.getLogger("app")
 
 # (istek sayısı, saniye) — IP başına
@@ -106,21 +108,42 @@ class ClubIn(_Body):
         return data
 
 
+class ContactIn(_Body):
+    """Topluluğun tek iletişim kişisi (yalnızca geliştirici panelinde görünür)."""
+
+    ad: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=120)]
+    gorev: Short = ""
+    eposta: Annotated[str, StringConstraints(strip_whitespace=True, min_length=5, max_length=200)]
+    telefon: Phone
+
+    def normalised(self) -> dict:
+        if not EMAIL_RE.fullmatch(self.eposta):
+            raise HTTPException(status_code=422, detail="İletişim e-postası geçersiz.")
+        phone = normalize_phone(self.telefon)
+        if phone is None:
+            raise HTTPException(
+                status_code=422, detail="İletişim telefonu geçersiz (beklenen: 05XX XXX XX XX)."
+            )
+        return {"ad": self.ad, "gorev": self.gorev, "eposta": self.eposta, "telefon": phone}
+
+
 class RegisterBody(ClubIn):
     slug: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] = ""
     member_password: Password
     admin_password: Password
-    contact: Annotated[str, StringConstraints(strip_whitespace=True, min_length=5, max_length=200)]
+    iletisim: ContactIn
     # Tek onay kutusu: aydınlatma metni + ilgili kişilerin izni + yurt dışında saklama
     kvkk_onay: bool
 
 
 class AdminClubIn(ClubIn):
     kullanici_adi: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] = ""
+    iletisim: ContactIn | None = None
 
     def as_data(self) -> dict:
         data = super().as_data()
         data.pop("kullanici_adi", None)
+        data.pop("iletisim", None)
         return data
 
 
@@ -515,7 +538,8 @@ def create_app(
             )
         try:
             store.create_community(
-                slug=slug, data=body.as_data(), status="pending", contact=body.contact,
+                slug=slug, data=body.as_data(), status="pending",
+                contact=body.iletisim.normalised(),
                 member_pw=hash_password(body.member_password),
                 admin_pw=hash_password(body.admin_password), kvkk_version=KVKK_VERSION,
             )
@@ -543,6 +567,7 @@ def create_app(
             raise HTTPException(status_code=403, detail="Yönetim paneli şifresi gerekiyor.")
         return {
             **store.data(cid), "kullanici_adi": store.community(cid=cid)["slug"],
+            "iletisim": store.contact(cid),
             "persistent": store.persistent, "demo": settings.demo,
         }
 
@@ -553,8 +578,11 @@ def create_app(
         if settings.demo:
             raise HTTPException(status_code=403, detail="Demo'da değişiklikler kaydedilmez.")
         try:
+            contact = body.iletisim.normalised() if body.iletisim else None
             if body.kullanici_adi:
                 store.set_slug(cid, body.kullanici_adi.lower())
+            if contact:
+                store.set_contact(cid, contact)
             club = store.update_club(cid, body.as_data())
         except StoreError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from None

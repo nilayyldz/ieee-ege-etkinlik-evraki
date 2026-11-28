@@ -33,7 +33,12 @@ def register_body(**kw) -> dict:
         "slug": "robotik",
         "member_password": "uye-sifresi-123",
         "admin_password": "yonetici-sifre-456",
-        "contact": "robotik@example.com",
+        "iletisim": {
+            "ad": "ZEYNEP DENEME",
+            "gorev": "YK BAŞKANI",
+            "eposta": "robotik@example.com",
+            "telefon": "0500 000 00 65",
+        },
         "kvkk_onay": True,
     }
     body.update(kw)
@@ -369,3 +374,79 @@ def test_admin_changes_username(c):
     h = headers(c)
     r = c.post("/api/login", json={"slug": "ieee-ege", "password": PASSWORD}, headers=h)
     assert r.status_code == 200
+
+
+# --------------------------------------------------------------------------- iletişim kişisi
+
+
+def test_contact_person_visible_only_to_developer(c):
+    h = headers(c)
+    assert c.post("/api/register", json=register_body(), headers=h).status_code == 200
+    dev_login(c)
+    r = c.get("/api/dev/communities")
+    rob = next(x for x in r.json()["communities"] if x["slug"] == "robotik")
+    assert rob["contact_name"] == "ZEYNEP DENEME" and rob["contact_role"] == "YK BAŞKANI"
+    assert rob["contact"] == "robotik@example.com"
+    assert rob["contact_phone"] == "+90 500 000 00 65"  # biçim düzeltilir
+    # Danışman ve YK telefonları geliştirici paneline gitmez
+    assert fake_phone(60) not in r.text and fake_phone(61) not in r.text
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "fragment"),
+    [("eposta", "gecersiz-adres", "e-posta"), ("telefon", "12", "telefon")],
+)
+def test_contact_person_validation(c, field, value, fragment):
+    body = register_body()
+    body["iletisim"][field] = value
+    r = c.post("/api/register", json=body, headers=headers(c))
+    assert r.status_code == 422 and fragment in r.text.lower() and value not in r.text
+
+
+def test_admin_updates_contact_person(c):
+    h = admin_login(c)
+    assert c.get("/api/admin/config").json()["iletisim"]["ad"] == ""
+    body = {
+        **club_body(name="IEEE EGE ÖĞRENCİ TOPLULUĞU"),
+        "iletisim": {
+            "ad": "YENİ KİŞİ",
+            "gorev": "",
+            "eposta": "yeni@example.com",
+            "telefon": "05000000066",
+        },
+    }
+    assert c.put("/api/admin/config", json=body, headers=h).status_code == 200
+    assert c.get("/api/admin/config").json()["iletisim"]["telefon"] == "+90 500 000 00 66"
+
+
+def test_migration_adds_contact_columns_to_old_database(tmp_path):
+    from sqlalchemy import create_engine, inspect, text
+
+    url = f"sqlite:///{tmp_path / 'eski.db'}"
+    old = create_engine(url)
+    with old.begin() as conn:  # ilk sürümün şeması: iletişim sütunları yok
+        conn.execute(
+            text(
+                "CREATE TABLE communities (id INTEGER PRIMARY KEY,"
+                " slug VARCHAR(40) UNIQUE NOT NULL,"
+                " name VARCHAR(120) NOT NULL, name_text VARCHAR(120) NOT NULL DEFAULT '',"
+                " advisor_name VARCHAR(120) NOT NULL DEFAULT '',"
+                " advisor_phone VARCHAR(25) NOT NULL DEFAULT '', member_pw VARCHAR(200),"
+                " admin_pw VARCHAR(200), status VARCHAR(10) NOT NULL DEFAULT 'pending',"
+                " contact VARCHAR(200) NOT NULL DEFAULT '', created_at DATETIME NOT NULL,"
+                " kvkk_version VARCHAR(20) NOT NULL DEFAULT '', kvkk_at DATETIME)"
+            )
+        )
+        conn.execute(
+            text(
+                "INSERT INTO communities (slug, name, status, contact, created_at)"
+                " VALUES ('eski', 'ESKİ TOPLULUK', 'active', 'eski@example.com', '2026-11-28')"
+            )
+        )
+    old.dispose()
+    store = Store(url)
+    cols = {col["name"] for col in inspect(store.engine).get_columns("communities")}
+    assert {"contact_name", "contact_role", "contact_phone"} <= cols
+    row = store.community(slug="eski")
+    assert row["name"] == "ESKİ TOPLULUK" and row["contact"] == "eski@example.com"
+    assert row["contact_name"] == ""

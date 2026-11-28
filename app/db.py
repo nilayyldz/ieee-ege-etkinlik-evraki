@@ -30,7 +30,9 @@ from sqlalchemy import (
     delete,
     func,
     insert,
+    inspect,
     select,
+    text,
     update,
 )
 from sqlalchemy.engine import Engine
@@ -53,7 +55,11 @@ communities = Table(
     Column("member_pw", String(200)),  # None: şifresiz (yalnızca demo/test)
     Column("admin_pw", String(200)),  # None: yönetim paneli kapalı
     Column("status", String(10), nullable=False, default="pending"),
-    Column("contact", String(200), nullable=False, default=""),
+    # Tek iletişim kişisi (yalnızca geliştirici panelinde görünür; onay ve destek için)
+    Column("contact", String(200), nullable=False, default=""),  # e-posta
+    Column("contact_name", String(120), nullable=False, default=""),
+    Column("contact_role", String(120), nullable=False, default=""),
+    Column("contact_phone", String(25), nullable=False, default=""),
     Column("created_at", DateTime(), nullable=False),
     # KVKK: onaylanan aydınlatma metni sürümü ve onay zamanı (kanıt için)
     Column("kvkk_version", String(20), nullable=False, default=""),
@@ -111,6 +117,14 @@ def _engine(url: str | None) -> Engine:
     return create_engine(url, pool_pre_ping=True, pool_size=3, max_overflow=2, pool_recycle=300)
 
 
+def _contact_values(contact: dict | None) -> dict:
+    contact = contact or {}
+    return {
+        "contact": contact.get("eposta", ""), "contact_name": contact.get("ad", ""),
+        "contact_role": contact.get("gorev", ""), "contact_phone": contact.get("telefon", ""),
+    }
+
+
 def _now() -> datetime:
     return datetime.now(UTC).replace(tzinfo=None)  # UTC, saat dilimsiz (SQLite + Postgres)
 
@@ -130,6 +144,24 @@ class Store:
         self.persistent = bool(url)
         self.engine = _engine(url)
         metadata.create_all(self.engine)
+        self._migrate()
+
+    def _migrate(self) -> None:
+        """Add columns introduced after the first release (existing rows are kept)."""
+        added = {
+            "communities": [
+                ("contact_name", "VARCHAR(120) NOT NULL DEFAULT ''"),
+                ("contact_role", "VARCHAR(120) NOT NULL DEFAULT ''"),
+                ("contact_phone", "VARCHAR(25) NOT NULL DEFAULT ''"),
+            ],
+        }
+        insp = inspect(self.engine)
+        with self.engine.begin() as c:
+            for table, columns in added.items():
+                have = {col["name"] for col in insp.get_columns(table)}
+                for name, ddl in columns:
+                    if name not in have:  # sabit adlar: kullanıcı girdisi yok
+                        c.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {ddl}"))
 
     # ------------------------------------------------------------------ okuma
     def is_empty(self) -> bool:
@@ -189,7 +221,7 @@ class Store:
 
     def create_community(
         self, *, slug: str, data: dict, member_pw: str | None, admin_pw: str | None,
-        status: str = "pending", contact: str = "", kvkk_version: str = "",
+        status: str = "pending", contact: dict | None = None, kvkk_version: str = "",
     ) -> int:
         if not SLUG_RE.fullmatch(slug):
             raise StoreError(
@@ -202,7 +234,8 @@ class Store:
             cid = c.execute(insert(communities).values(
                 slug=slug, name=club.topluluk_adi, name_text=club.topluluk_adi_metin,
                 advisor_name=club.danisman.unvan_ad, advisor_phone=club.danisman.telefon,
-                member_pw=member_pw, admin_pw=admin_pw, status=status, contact=contact,
+                member_pw=member_pw, admin_pw=admin_pw, status=status,
+                **_contact_values(contact),
                 created_at=_now(), kvkk_version=kvkk_version,
                 kvkk_at=_now() if kvkk_version else None,
             )).inserted_primary_key[0]
@@ -238,6 +271,19 @@ class Store:
         with self.engine.begin() as c:
             c.execute(update(communities).where(communities.c.id == cid).values(slug=slug))
 
+    def contact(self, cid: int) -> dict:
+        row = self.community(cid=cid) or {}
+        return {
+            "ad": row.get("contact_name", ""), "gorev": row.get("contact_role", ""),
+            "eposta": row.get("contact", ""), "telefon": row.get("contact_phone", ""),
+        }
+
+    def set_contact(self, cid: int, contact: dict) -> None:
+        with self.engine.begin() as c:
+            c.execute(update(communities).where(communities.c.id == cid).values(
+                **_contact_values(contact)
+            ))
+
     def set_status(self, cid: int, status: str) -> None:
         if status not in STATUSES:
             raise StoreError("Geçersiz durum.")
@@ -267,7 +313,9 @@ class Store:
         q = (
             select(
                 communities.c.id, communities.c.slug, communities.c.name,
-                communities.c.status, communities.c.contact, communities.c.created_at,
+                communities.c.status, communities.c.contact, communities.c.contact_name,
+                communities.c.contact_role, communities.c.contact_phone,
+                communities.c.created_at,
                 communities.c.kvkk_version,
                 total.label("total"), last30.label("last30"), last.label("last_used"),
             )
