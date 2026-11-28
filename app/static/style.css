@@ -203,6 +203,7 @@ input[type=date], input[type=time] { -webkit-appearance: none; appearance: none;
 .dl-main .hint { margin: 2px 0 0; }
 .dl-main .dl-buttons { min-width: 260px; }
 .dl-more { margin-top: 6px; }
+.dl-sub { margin: 10px 0 0; font-weight: 600; color: var(--primary); }
 .dl-more summary { cursor: pointer; font-weight: 600; color: var(--primary); padding: 8px 0; min-height: 44px; display: flex; align-items: center; }
 .dl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 6px; }
 .dl-item { border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: grid; gap: 10px; background: var(--field); }
