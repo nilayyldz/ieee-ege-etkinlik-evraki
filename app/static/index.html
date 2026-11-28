@@ -34,17 +34,15 @@
     <section id="login-view" class="card login" hidden>
       <img class="login-mascot" src="/static/img/icarus.webp" alt="IEEE Ege maskotu Icarus" width="140" height="140">
       <h2>Merhaba!</h2>
-      <p class="hint">Etkinlik evraklarını hazırlamak için topluluğunuzu seçip şifrenizi girin.</p>
-      <form id="login-form" autocomplete="off">
-        <div class="field" id="community-field" hidden>
-          <label for="community">Topluluk</label>
-          <select id="community"></select>
-        </div>
+      <p class="hint">Etkinlik evraklarını hazırlamak için topluluğunuzun kullanıcı adı ve şifresiyle girin.</p>
+      <form id="login-form" autocomplete="on">
+        <label for="username">Kullanıcı adı</label>
+        <input id="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="40" placeholder="ör. ieee-ege" required>
         <label for="password">Şifre</label>
         <input id="password" name="password" type="password" required autocomplete="current-password">
         <button type="submit" class="btn primary block">Giriş yap</button>
       </form>
-      <p class="hint center" id="register-link-wrap">Topluluğunuz listede yok mu?
+      <p class="hint center" id="register-link-wrap">Topluluğunuzun hesabı yok mu?
         <button type="button" class="linkbtn" id="show-register">Topluluk hesabı oluşturun</button></p>
       <p class="hint center"><a href="/kvkk">KVKK Aydınlatma Metni</a></p>
     </section>
@@ -58,7 +56,7 @@
       <form id="register-form" class="grid" autocomplete="off" novalidate>
         <div class="field"><label for="r_name">Topluluk adı *</label>
           <input id="r_name" maxlength="120" placeholder="ROBOTİK ÖĞRENCİ TOPLULUĞU" required></div>
-        <div class="field"><label for="r_slug">Kısa ad (giriş için) *</label>
+        <div class="field"><label for="r_slug">Kullanıcı adı (giriş için) *</label>
           <input id="r_slug" maxlength="40" placeholder="robotik" required pattern="[a-z0-9-]{4,40}"></div>
         <div class="field span-2"><label for="r_text">Metinde geçecek ad</label>
           <input id="r_text" maxlength="120" placeholder="Robotik Öğrenci Topluluğu"></div>
@@ -89,9 +87,7 @@
         <div class="field span-2"><label for="r_contact">İletişim e-postası (onay için) *</label>
           <input id="r_contact" type="email" maxlength="200" required></div>
         <div class="span-2 consents">
-          <label class="check"><input type="checkbox" id="r_k1"> <span><a href="/kvkk" target="_blank" rel="noopener">KVKK Aydınlatma Metni</a>'ni okudum.</span></label>
-          <label class="check"><input type="checkbox" id="r_k2"> <span>Girdiğim danışman ve YK üyelerini bilgilendirdim; bilgilerinin bu amaçla işlenmesi için izinlerini aldım.</span></label>
-          <label class="check"><input type="checkbox" id="r_k3"> <span>Verilerin yurt dışındaki (AB) sunucularda saklanmasına açık rıza veriyorum.</span></label>
+          <label class="check"><input type="checkbox" id="r_k1"> <span><a href="/kvkk" target="_blank" rel="noopener">KVKK Aydınlatma Metni</a>'ni okudum; girdiğim danışman ve YK üyelerinin bilgilerinin bu amaçla işlenmesi için izinlerini aldım ve verilerin AB'deki sunucularda saklanmasına açık rıza veriyorum.</span></label>
         </div>
         <div class="span-2 actions-row">
           <button type="button" class="btn ghost" data-back>Vazgeç</button>
@@ -116,6 +112,7 @@
       <div id="admin-editor" hidden>
         <div class="alert warn" id="admin-persist-warn" hidden><div><strong>Kalıcı veritabanı bağlı değil.</strong> Değişiklikler sunucu yeniden başlayınca kaybolur.</div></div>
         <div class="grid">
+          <div class="field span-2"><label for="a_slug">Kullanıcı adı (giriş için)</label><input id="a_slug" maxlength="40" autocapitalize="none" spellcheck="false"></div>
           <div class="field"><label for="a_name">Topluluk adı</label><input id="a_name" maxlength="120"></div>
           <div class="field"><label for="a_text">Metinde geçecek ad</label><input id="a_text" maxlength="120"></div>
           <h3 class="span-2">Danışman</h3>

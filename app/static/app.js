@@ -360,15 +360,11 @@
   function showLogin() {
     state.loggedIn = false;
     showView("#login-view");
-    $("#password").focus();
+    ($("#username").value ? $("#password") : $("#username")).focus();
   }
 
-  async function loadCommunities() {
-    const data = await (await api("GET", "/api/communities")).json();
-    const sel = $("#community");
-    sel.replaceChildren();
-    data.communities.forEach((c) => sel.appendChild(new Option(c.name, c.slug)));
-    $("#community-field").hidden = data.communities.length <= 1;
+  async function loadInfo() {
+    const data = await (await api("GET", "/api/info")).json();
     $("#register-link-wrap").hidden = !data.registration_open;
   }
 
@@ -376,7 +372,7 @@
     ev.preventDefault();
     clearAlerts();
     try {
-      const slug = $("#community-field").hidden ? "" : $("#community").value;
+      const slug = $("#username").value.trim().toLowerCase();
       await api("POST", "/api/login", { slug, password: $("#password").value });
       try { sessionStorage.setItem(TAB_KEY, "1"); } catch (_) { /* yok say */ }
       $("#password").value = "";
@@ -451,8 +447,8 @@
     const v = (id) => $(id).value.trim();
     if ($("#r_pw").value !== $("#r_pw2").value) { showAlert("error", "Topluluk şifreleri aynı değil."); return; }
     if ($("#r_apw").value !== $("#r_apw2").value) { showAlert("error", "Yönetim şifreleri aynı değil."); return; }
-    if (!($("#r_k1").checked && $("#r_k2").checked && $("#r_k3").checked)) {
-      showAlert("error", "Devam etmek için KVKK onaylarının üçünü de işaretleyin."); return;
+    if (!$("#r_k1").checked) {
+      showAlert("error", "Devam etmek için KVKK onay kutusunu işaretleyin."); return;
     }
     try {
       const res = await api("POST", "/api/register", {
@@ -464,14 +460,14 @@
         member_password: $("#r_pw").value,
         admin_password: $("#r_apw").value,
         contact: v("#r_contact"),
-        kvkk_aydinlatma: true, kvkk_izin: true, kvkk_yurtdisi: true,
+        kvkk_onay: true,
       });
       const data = await res.json();
       $("#register-form").reset();
       showView("#login-view");
       showAlert("ok", "Başvurunuz alındı!", [
-        `Kısa adınız: ${data.slug}`,
-        "Başvuru onaylandığında topluluk listesinde görünecek ve topluluk şifrenizle giriş yapabileceksiniz.",
+        `Kullanıcı adınız: ${data.slug}`,
+        "Başvuru onaylandığında bu kullanıcı adı ve topluluk şifrenizle giriş yapabileceksiniz.",
       ]);
     } catch (err) {
       handleError(err);
@@ -510,6 +506,7 @@
     const res = await fetch("/api/admin/config", { credentials: "same-origin" });
     if (!res.ok) throw new Error("yetki yok");
     const d = await res.json();
+    $("#a_slug").value = d.kullanici_adi;
     $("#a_name").value = d.topluluk_adi;
     $("#a_text").value = d.topluluk_adi_metin || "";
     $("#a_adv_name").value = d.danisman.unvan_ad;
@@ -542,6 +539,7 @@
     }).filter((m) => m.ad || m.gorev || m.telefon);
     try {
       const res = await api("PUT", "/api/admin/config", {
+        kullanici_adi: $("#a_slug").value.trim().toLowerCase(),
         topluluk_adi: $("#a_name").value.trim(),
         topluluk_adi_metin: $("#a_text").value.trim(),
         danisman: { unvan_ad: $("#a_adv_name").value.trim(), telefon: $("#a_adv_tel").value.trim() },
@@ -601,7 +599,7 @@
         s.authenticated = false;
         state.csrf = (await (await api("GET", "/api/session")).json()).csrf;
       }
-      await loadCommunities();
+      await loadInfo();
       if (s.auth_required && !s.authenticated) showLogin();
       else await startApp(s.auth_required);
     } catch (err) {
