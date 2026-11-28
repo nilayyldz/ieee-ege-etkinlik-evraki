@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Geliştirici Paneli · Etkinlik Evrakı</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <img class="topbar-logo" src="/static/img/icarus.webp" alt="" width="44" height="44">
+      <div class="topbar-text"><h1>Geliştirici paneli</h1><p class="sub">Topluluklar ve kullanım sayıları</p></div>
+      <a class="btn ghost on-dark" href="/">Uygulama</a>
+    </div>
+  </header>
+  <main class="wrap">
+    <div id="alerts" aria-live="polite"></div>
+
+    <section id="dev-login" class="card login" hidden>
+      <h2>Geliştirici girişi</h2>
+      <form id="dev-login-form" autocomplete="off">
+        <label for="dev-password">Şifre</label>
+        <input id="dev-password" type="password" required autocomplete="current-password">
+        <button type="submit" class="btn primary block">Giriş</button>
+      </form>
+    </section>
+
+    <section id="dev-panel" class="card" hidden>
+      <h2>Topluluklar</h2>
+      <p class="hint">Yalnızca topluluk adları, başvuru durumları ve oluşturulan belge sayıları
+        görünür. Dilekçe içerikleri hiçbir yerde saklanmaz.</p>
+      <p class="hint" id="dev-summary"></p>
+      <div class="alert warn" id="dev-persist-warn" hidden><div><strong>Kalıcı veritabanı bağlı değil.</strong> Kayıtlar sunucu yeniden başlayınca kaybolur.</div></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Topluluk</th><th>Durum</th><th>Toplam belge</th><th>Son 30 gün</th><th>Son kullanım</th><th>Başvuru</th><th>İletişim</th><th>İşlem</th></tr></thead>
+          <tbody id="dev-rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <script src="/static/dev.js"></script>
+</body>
+</html>
