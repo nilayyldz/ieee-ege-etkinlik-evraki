@@ -89,7 +89,11 @@ def parse_config(text: str, *, using_example: bool = False) -> ClubConfig:
         raise ConfigError("Yapılandırma dosyası okunamadı (YAML hatası).") from exc
     if not isinstance(data, dict):
         raise ConfigError("Yapılandırma dosyası bir sözlük (mapping) olmalı.")
+    return config_from_data(data, using_example=using_example)
 
+
+def config_from_data(data: dict, *, using_example: bool = False) -> ClubConfig:
+    """Validate an already-parsed config mapping (YAML file or database rows)."""
     errors: list[str] = []
     warnings: list[str] = []
 
