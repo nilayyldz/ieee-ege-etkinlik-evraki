@@ -35,6 +35,14 @@ class Settings:
     config_yaml: str | None = None
     # Herkese açık portfolyo demosu: şifresiz, yalnızca SAHTE örnek yapılandırma.
     demo: bool = False
+    # Kalıcı veritabanı (Neon/PostgreSQL). Yoksa bellek içi SQLite (yeniden başlatmada silinir).
+    database_url: str | None = None
+    # İlk kurulumda yk.yaml'dan aktarılan topluluğun yönetim paneli şifresi.
+    admin_password: str | None = None
+    # Geliştirici paneli (yalnızca proje sahibi). Yoksa panel kapalıdır.
+    dev_password: str | None = None
+    # KVKK aydınlatma metnindeki veri sorumlusu iletişim adresi (koda gömülmez).
+    operator_contact: str = "proje sahibine GitHub deposu üzerinden"
     # CSV (2 MB) + konuşmacı özgeçmişleri (toplam 15 MB) base64 ile ~%33 büyür.
     max_body_bytes: int = 24 * 1024 * 1024
     session_max_age: int = 2 * 3600  # girişten en fazla 2 saat sonra yeniden şifre
@@ -77,4 +85,8 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         config_path=None if demo else (Path(cfg) if cfg else None),
         config_yaml=None if demo else (env.get("YK_CONFIG_YAML") or None),
         demo=demo,
+        database_url=None if demo else (env.get("DATABASE_URL") or None),
+        admin_password=None if demo else (env.get("ADMIN_PASSWORD") or None),
+        dev_password=None if demo else (env.get("DEV_PASSWORD") or None),
+        operator_contact=env.get("OPERATOR_CONTACT") or "proje sahibine GitHub deposu üzerinden",
     )

@@ -128,7 +128,8 @@ def test_no_password_mode(club):
     app = create_app(make_settings(password=None), club=club)
     with TestClient(app) as c:
         s = c.get("/api/session").json()
-        assert s == {"csrf": s["csrf"], "auth_required": False, "authenticated": True}
+        assert s["auth_required"] is False and s["authenticated"] is True
+        assert s["community"]["name"] == "IEEE EGE ÖĞRENCİ TOPLULUĞU"
         assert c.get("/api/config").status_code == 200
 
 

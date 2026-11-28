@@ -187,18 +187,3 @@ def verify_csrf(request: Request, trust_proxy: bool = False) -> None:
         host = request.headers.get("host", "")
         if origin.split("://", 1)[-1] != host:
             raise HTTPException(status_code=403, detail="Geçersiz kaynak (origin).")
-
-
-def is_authenticated(request: Request, settings: Settings) -> bool:
-    """Logged in, and the login is younger than ``session_max_age`` (server-side check;
-    the cookie itself is a browser-session cookie without an expiry date)."""
-    if not settings.auth_required:
-        return True
-    at = request.session.get("auth_at")
-    return isinstance(at, (int, float)) and 0 <= time.time() - at <= settings.session_max_age
-
-
-def check_password(settings: Settings, candidate: str) -> bool:
-    if not settings.password:
-        return True
-    return hmac.compare_digest(settings.password.encode(), candidate.encode())

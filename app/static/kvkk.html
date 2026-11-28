@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>KVKK Aydınlatma Metni · Etkinlik Evrakı</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <img class="topbar-logo" src="/static/img/icarus.webp" alt="" width="44" height="44">
+      <div class="topbar-text"><h1>Etkinlik Evrakı</h1><p class="sub">KVKK Aydınlatma Metni</p></div>
+      <a class="btn ghost on-dark" href="/">Uygulamaya dön</a>
+    </div>
+  </header>
+  <main class="wrap">
+    <article class="card legal">
+      <h2>Kişisel Verilerin Korunması Kanunu (KVKK) Kapsamında Aydınlatma Metni</h2>
+      <p class="hint">Sürüm: {{KVKK_VERSION}}</p>
+
+      <h3>1. Veri sorumlusu</h3>
+      <p>Bu hizmet, Ege Üniversitesi öğrenci topluluklarının SKS etkinlik başvuru belgelerini
+        hazırlamasına yardımcı olmak amacıyla gönüllü olarak işletilmektedir. Veri sorumlusuna
+        şu adresten ulaşabilirsiniz: <strong>{{OPERATOR_CONTACT}}</strong></p>
+
+      <h3>2. Hangi veriler işlenir?</h3>
+      <p><strong>a) Topluluk hesabı (kalıcı olarak saklanır):</strong> topluluk adı; danışmanın
+        unvanı, adı soyadı ve telefon numarası; yönetim kurulu üyelerinin adı soyadı, görevi ve
+        telefon numarası; başvuru için verilen iletişim adresi; şifrelerin geri çevrilemez
+        özetleri (şifrelerin kendisi saklanmaz); KVKK onayının tarihi ve sürümü.</p>
+      <p><strong>b) Kullanım kaydı (kalıcı olarak saklanır):</strong> hangi topluluğun, hangi
+        tarihte, hangi tür belgeyi (ör. "Dilekçe PDF") oluşturduğu. <strong>Belgelerin içeriği
+        kaydedilmez.</strong></p>
+      <p><strong>c) Dilekçe hazırlarken girilen bilgiler (saklanmaz):</strong> etkinlik
+        bilgileri, konuşmacılar ve özgeçmişleri, gözetmen bilgileri, katılımcı listesi (öğrenci
+        numarası, TC kimlik numarası, ad soyad, bölüm, telefon). Bu bilgiler yalnızca belge
+        üretilirken sunucunun belleğinde işlenir; veritabanına, dosyaya veya kayıt (log)
+        sistemlerine yazılmaz ve belge indirildikten sonra sunucuda kalmaz. Ekranda TC kimlik
+        ve telefon numaraları maskelenerek gösterilir.</p>
+
+      <h3>3. İşleme amaçları</h3>
+      <ul>
+        <li>SKS'ye sunulacak etkinlik bilgilendirme formu ve katılım formunun hazırlanması,</li>
+        <li>topluluk hesaplarının oluşturulması, onaylanması ve yönetilmesi,</li>
+        <li>hizmetin sürdürülmesi için hangi toplulukların ne sıklıkla kullandığının izlenmesi,</li>
+        <li>bilgi güvenliğinin sağlanması (ör. hatalı giriş denemelerinin sınırlanması).</li>
+      </ul>
+
+      <h3>4. Hukuki sebepler</h3>
+      <p>Veriler KVKK m.5/2-c (hizmetin sunulması için gerekli olması) ve m.5/2-f (veri
+        sorumlusunun meşru menfaati) kapsamında işlenir. Hesap açan kişi, girdiği danışman ve
+        yönetim kurulu bilgileri için ilgili kişileri bilgilendirdiğini ve onlardan izin
+        aldığını beyan eder.</p>
+
+      <h3>5. Aktarım</h3>
+      <p>Veriler, hizmetin barındırıldığı sunucu sağlayıcısı (Render) ve veritabanı sağlayıcısı
+        (Neon) altyapısında, Avrupa Birliği'ndeki veri merkezlerinde saklanır. Bu nedenle KVKK
+        m.9 kapsamında yurt dışına aktarım söz konusudur ve hesap açılırken açık rızanız alınır.
+        Veriler bunlar dışında üçüncü kişilerle paylaşılmaz, satılmaz, reklam için kullanılmaz.</p>
+
+      <h3>6. Saklama süresi</h3>
+      <p>Topluluk hesabı ve kullanım kayıtları hesap silinene kadar saklanır. Hesap, yönetim
+        panelindeki <em>"Topluluk hesabını sil"</em> düğmesiyle ya da veri sorumlusuna yapılacak
+        başvuruyla kalıcı olarak silinir; silme işlemi yönetim kurulu listesini ve kullanım
+        kayıtlarını da kapsar.</p>
+
+      <h3>7. Güvenlik önlemleri</h3>
+      <p>Bağlantılar HTTPS ile şifrelenir; şifreler yalnızca özet olarak saklanır; yönetim
+        paneli ayrı bir şifreyle korunur; topluluklar birbirlerinin bilgilerine erişemez;
+        geliştirici yalnızca topluluk adlarını, başvuru durumlarını ve kullanım sayılarını
+        görebilir, dilekçe içeriklerine erişemez.</p>
+
+      <h3>8. Haklarınız (KVKK m.11)</h3>
+      <p>Kişisel verilerinizin işlenip işlenmediğini öğrenme, bilgi talep etme, düzeltilmesini
+        veya silinmesini isteme, itiraz etme ve zararın giderilmesini talep etme haklarına
+        sahipsiniz. Taleplerinizi yukarıdaki iletişim adresine iletebilirsiniz. Danışman ve
+        yönetim kurulu bilgileri topluluğun yönetim panelinden her zaman düzeltilebilir.</p>
+    </article>
+  </main>
+</body>
+</html>
