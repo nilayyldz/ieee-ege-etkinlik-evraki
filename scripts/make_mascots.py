@@ -29,9 +29,8 @@ SINGLES = {
     "ea kalem.png": "kalem.webp",  # dilekçe / imza
     "cs gözlüklü.png": "gozetmen.webp",  # gözetmen
     "grafik.png": "grafik.webp",  # katılımcılar / CSV
-    "wie soru işareti.png": "soru.webp",  # hata / yardım
-    "cs party.png": "parti.webp",  # başarılı indirme
-    "AESS uçak uçuran.png": "ucak.webp",  # hazırlanıyor
+    "AESS uçak uçuran.png": "ucak.webp",  # kayıt formu
+    "ras ardunio.png": "ras.webp",  # yönetim paneli
     "tt baybay.png": "baybay.webp",  # çıkış
 }
 

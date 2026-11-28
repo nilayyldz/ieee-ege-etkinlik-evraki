@@ -24,7 +24,7 @@
     return node;
   }
 
-  const MASCOT_FOR = { error: "soru.webp", warn: "soru.webp", ok: "parti.webp" };
+  const MASCOT_FOR = { error: "icarus.webp", warn: "icarus.webp", ok: "icarus.webp" };
 
   function showAlert(kind, title, items, mascot) {
     const box = el("div", undefined, `alert ${kind}`);
