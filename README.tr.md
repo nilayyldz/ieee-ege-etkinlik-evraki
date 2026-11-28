@@ -63,7 +63,8 @@ düzenleyerek kullanabilir.
   indirilir. Formlar ayrı ayrı da indirilebilir.
 - IEEE Ege maskotu **Icarus** ve arkadaşlarıyla mobil öncelikli arayüz. Link paylaşılarak
   telefondan doldurulabilir.
-- Kişisel olmayan etkinlik alanları tarayıcıda (`localStorage`) hatırlanır.
+- Tarayıcıda hiçbir bilgi hatırlanmaz: her yeni sekmede form boş açılır ve şifre yeniden
+  sorulur (giriş en geç 2 saat sonra sona erer).
 
 ## Güvenlik ve KVKK
 

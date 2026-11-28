@@ -57,7 +57,8 @@ file.
   can also be downloaded separately as Word or PDF.
 - Mobile-first UI with the IEEE Ege mascot **Icarus** and friends; works from a shared link
   on any phone.
-- Remembers *non-personal* event fields in `localStorage`.
+- Nothing is remembered in the browser: every new tab starts with an empty form and asks
+  for the password again (login also expires after 2 hours).
 
 ## Security & KVKK (GDPR-like Turkish law) by design
 

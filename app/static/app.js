@@ -5,13 +5,8 @@
 (() => {
   "use strict";
 
-  const STORAGE_KEY = "etkinlik-evraki:v1";
-  // Yalnızca kişisel olmayan alanlar hatırlanır.
-  const PERSISTED = [
-    "etkinlik_adi", "etkinlik_turu", "il", "ilce", "kampus", "yer", "afis",
-    "baslama_tarihi", "baslama_saati", "bitis_tarihi", "bitis_saati",
-    "ulasim_konaklama", "amac",
-  ];
+  const OLD_STORAGE_KEY = "etkinlik-evraki:v1";  // eski sürümün kaydı: silinir
+  const TAB_KEY = "etkinlik-evraki:sekme";  // sekme kapanınca silinir (sessionStorage)
   const MAX_CSV_BYTES = 2 * 1024 * 1024;
   const MAX_CV_BYTES = 5 * 1024 * 1024;
   const CV_EXT = /\.(pdf|docx|png|jpe?g|webp)$/i;
@@ -110,23 +105,6 @@
     if (f && typeof value === "string") f.value = value;
   }
 
-  function saveNonPersonal() {
-    const data = {};
-    PERSISTED.forEach((k) => { data[k] = fieldValue(k); });
-    if (!state.amacTouched) data.amac = "";  // otomatik metin saklanmaz, yeniden üretilir
-    safeStorage((s) => s.setItem(STORAGE_KEY, JSON.stringify(data)));
-  }
-
-  function restoreNonPersonal() {
-    const raw = safeStorage((s) => s.getItem(STORAGE_KEY));
-    if (!raw) return;
-    try {
-      const data = JSON.parse(raw);
-      PERSISTED.forEach((k) => setFieldValue(k, data[k]));
-      state.amacTouched = Boolean(data.amac);
-      $("#amac-reset").hidden = !state.amacTouched;
-    } catch (_) { /* bozuk kayıt: yok say */ }
-  }
 
   function supervisor() {
     return { ad_soyad: $("#g_ad").value.trim(), telefon: $("#g_tel").value.trim(), tc: $("#g_tc").value.trim() };
@@ -344,7 +322,6 @@
         notes.push("Word dilekçeye özgeçmişler eklenmez; özgeçmişler için PDF dilekçeyi kullanın.");
       }
       showAlert("ok", `Hazır! ${name} indirildi.`, notes);
-      saveNonPersonal();
     } catch (err) {
       handleError(err);
     } finally {
@@ -382,6 +359,7 @@
     clearAlerts();
     try {
       await api("POST", "/api/login", { password: $("#password").value });
+      try { sessionStorage.setItem(TAB_KEY, "1"); } catch (_) { /* yok say */ }
       $("#password").value = "";
       await startApp(true);
     } catch (err) {
@@ -413,7 +391,6 @@
     sel.replaceChildren();
     cfg.yonetim_kurulu.forEach((m) => sel.appendChild(new Option(`${m.ad} — ${m.gorev}`, String(m.index))));
     $("#dilekce_tarihi").value = cfg.today;
-    restoreNonPersonal();
     state.pdf = cfg.pdf_available;
     $$('[data-output$="_pdf"]').forEach((b) => {
       b.disabled = !state.pdf;
@@ -440,6 +417,15 @@
     try {
       const s = await (await api("GET", "/api/session")).json();
       state.csrf = s.csrf;
+      safeStorage((st) => st.removeItem(OLD_STORAGE_KEY));
+      // Yeni sekme/pencere: önceki girişi kapat, şifre yeniden sorulsun.
+      let tabActive = false;
+      try { tabActive = sessionStorage.getItem(TAB_KEY) === "1"; } catch (_) { /* yok say */ }
+      if (s.auth_required && s.authenticated && !tabActive) {
+        try { await api("POST", "/api/logout", {}); } catch (_) { /* yok say */ }
+        s.authenticated = false;
+        state.csrf = (await (await api("GET", "/api/session")).json()).csrf;
+      }
       if (s.auth_required && !s.authenticated) showLogin();
       else await startApp(s.auth_required);
     } catch (err) {
@@ -467,11 +453,7 @@
     $("#amac-reset").addEventListener("click", () => {
       state.amacTouched = false;
       $("#amac-reset").hidden = true;
-      saveNonPersonal();
       schedulePurpose();
-    });
-    $("#event-form").addEventListener("change", (e) => {
-      if (PERSISTED.includes(e.target.name)) saveNonPersonal();
     });
     init();
   });
