@@ -18,6 +18,8 @@ dependencies = [
   "tzdata>=2024.1",
   "pypdf>=5.1,<8",  # dilekçe PDF birleştirme
   "pillow>=11,<14",  # ekran görüntüsü özgeçmişleri PDF sayfasına çevirme
+  "sqlalchemy>=2.0,<3",  # topluluk hesapları ve kullanım sayıları
+  "psycopg[binary]>=3.2,<4",  # PostgreSQL (Neon) sürücüsü
 ]
 
 [project.optional-dependencies]
