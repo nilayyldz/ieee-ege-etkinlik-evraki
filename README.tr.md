@@ -61,6 +61,13 @@ düzenleyerek kullanabilir.
 - Tek tıkla **Dilekçe**: iki form tek belgede birleşir (dikey bilgilendirme formu + yatay
   katılım sayfaları). Word olarak ya da konuşmacı özgeçmişleri eklenmiş PDF olarak
   indirilir. Formlar ayrı ayrı da indirilebilir.
+- **Topluluk hesapları:** Her öğrenci topluluğu KVKK onayıyla kayıt olabilir; yeni
+  toplulukları geliştirici onaylar. Her topluluk kendi şifresiyle girer ve yalnızca kendi
+  bilgilerini görür.
+- **Yönetim paneli** (ayrı şifre): topluluk adı, danışman ve YK üyeleri düzenlenir,
+  şifreler değiştirilir veya hesap silinir. İmzalayan YK üyesi boş da bırakılabilir.
+- **Geliştirici paneli** (`/dev`): toplulukları onaylama/kapatma ve her topluluğun kaç belge
+  ürettiğini görme. Dilekçe içerikleri saklanmaz, yalnızca kullanım sayıları tutulur.
 - IEEE Ege maskotu **Icarus** ve arkadaşlarıyla mobil öncelikli arayüz. Link paylaşılarak
   telefondan doldurulabilir.
 - Tarayıcıda hiçbir bilgi hatırlanmaz: her yeni sekmede form boş açılır ve şifre yeniden
@@ -150,6 +157,10 @@ telefon birden fazla kişide görünüyorsa uyarı verilir.
 | `YK_CONFIG_PATH` | `config/yk.yaml` | Yapılandırma dosyasının yolu |
 | `YK_CONFIG_YAML` | — | Alternatif: YAML içeriğinin tamamı |
 | `ENABLE_PDF` | `1` | LibreOffice varsa PDF ekle |
+| `DATABASE_URL` | — | PostgreSQL adresi (ör. ücretsiz Neon). Yoksa bellek içi veritabanı kullanılır ve yeniden başlatmada silinir |
+| `ADMIN_PASSWORD` | — | İlk açılışta `yk.yaml`'dan aktarılan topluluğun yönetim paneli şifresi |
+| `DEV_PASSWORD` | — | `/dev` geliştirici panelini açar |
+| `OPERATOR_CONTACT` | — | KVKK aydınlatma metninde (`/kvkk`) gösterilen iletişim adresi |
 
 ## Ücretsiz yayına alma
 

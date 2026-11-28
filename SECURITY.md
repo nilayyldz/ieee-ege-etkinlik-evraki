@@ -49,8 +49,19 @@ reporting.*
 | Bağımlılık açıkları | CI'da `pip-audit` ve `bandit`; az sayıda bağımlılık. |
 | Debug bilgisi sızması | `debug=False`; production'da `/docs` ve `/openapi.json` kapalı; `Server` başlığı kaldırılır. |
 
+### Topluluk hesapları / Club accounts
+| Tehdit | Önlem |
+|---|---|
+| Başka topluluğun verisine erişim | Oturumda topluluk kimliği (`cid`) tutulur; tüm sorgular bu kimlikle sınırlıdır. Yönetim yetkisi (`admin_cid`) yalnızca o topluluk için geçerlidir ve başka topluluğa girişte oturum sıfırlanır (testli). |
+| Şifre sızıntısı | Topluluk ve yönetim şifreleri scrypt (tuzlu) özetle saklanır; en az 10 karakter, harf + rakam/işaret. Yönetim şifresi topluluk şifresinden farklı olmak zorundadır. |
+| Kaba kuvvet | Giriş, yönetim girişi ve geliştirici girişi IP başına 5/dk; kayıt 3/saat. Hatalı girişte topluluğun var olup olmadığı belli edilmez. |
+| Sahte/istenmeyen topluluk | Yeni kayıtlar "onay bekliyor" durumunda açılır; geliştirici onaylamadan giriş yapılamaz. |
+| Kalıcı kişisel veri (YK/danışman) | KVKK aydınlatma metni (`/kvkk`), üç ayrı onay (aydınlatma, ilgili kişilerin izni, yurt dışı aktarım), onay sürümü ve tarihi kaydedilir; hesap ve tüm kayıtları tek düğmeyle kalıcı silinir. |
+| Geliştiricinin dilekçe içeriğine erişmesi | Veritabanında dilekçe içeriği için tablo/sütun yoktur; kullanım tablosu yalnızca `(topluluk, zaman, belge türü)` tutar (testli). |
+| Veritabanı bağlantısı | PostgreSQL bağlantısı TLS ile (`sslmode=require`); bağlantı adresi yalnızca ortam değişkeninde. |
+
 ### Bilinen sınırlamalar / Known limitations
-- Tek ortak şifre vardır; kullanıcı bazlı hesap ve denetim kaydı yoktur.
+- Topluluk başına tek ortak üye şifresi vardır; kişi bazlı hesap ve denetim kaydı yoktur.
 - Rate limiter süreç içi bellektedir; birden fazla örnekte ortak bir depo (ör. Redis)
   gerekir.
 - `TRUST_PROXY=1` iken `X-Forwarded-For` başlığına güvenilir. Bu ayar yalnızca güvenilir

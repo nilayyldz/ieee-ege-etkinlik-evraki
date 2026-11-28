@@ -55,6 +55,12 @@ file.
 - One-click **Dilekçe**: both forms merged into a single document (portrait info form +
   landscape attendance pages) as Word, or as PDF with the speaker CVs appended. Each form
   can also be downloaded separately as Word or PDF.
+- **Club accounts:** any student club can register (with KVKK consent); the developer
+  approves new clubs. Each club logs in with its own password and only sees its own data.
+- **Admin panel** (separate password): edit the club name, advisor and board members, change
+  passwords or delete the account. The signing board member can also be left blank.
+- **Developer panel** (`/dev`): approve/disable clubs and see how many documents each club
+  generated. Petition contents are never stored, only anonymous usage counts.
 - Mobile-first UI with the IEEE Ege mascot **Icarus** and friends; works from a shared link
   on any phone.
 - Nothing is remembered in the browser: every new tab starts with an empty form and asks
@@ -133,6 +139,10 @@ numbers produce a warning.
 | `YK_CONFIG_PATH` | `config/yk.yaml` | Path to the club config |
 | `YK_CONFIG_YAML` | — | Alternatively, the whole YAML as a variable |
 | `ENABLE_PDF` | `1` | Add PDFs when LibreOffice is installed |
+| `DATABASE_URL` | — | PostgreSQL URL (e.g. free Neon). Without it an in-memory DB is used and data is lost on restart |
+| `ADMIN_PASSWORD` | — | Admin-panel password for the club imported from `yk.yaml` on first start |
+| `DEV_PASSWORD` | — | Enables the developer panel at `/dev` |
+| `OPERATOR_CONTACT` | — | Contact address shown in the KVKK notice (`/kvkk`) |
 
 ## Deploying for free
 

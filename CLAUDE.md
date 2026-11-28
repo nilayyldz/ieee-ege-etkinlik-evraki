@@ -32,6 +32,13 @@ her oturumda geçerlidir.
 - Tüm yanıtlar `Cache-Control: no-store`; güvenlik başlıkları `app/security.py`'de.
 - Production'da debug kapalı, şifre ve SECRET_KEY ortam değişkeninden gelir.
 
+## Veritabanı
+- Veritabanında yalnızca topluluk hesabı (ad, danışman, YK listesi, şifre özetleri, durum,
+  iletişim, KVKK onay sürümü/tarihi) ve kullanım sayımı (topluluk, zaman, belge türü) tutulur.
+- Dilekçe içeriği, katılımcılar, TC, gözetmen ve özgeçmişler ASLA veritabanına yazılmaz.
+- Şifreler yalnızca `app/passwords.py` (scrypt) ile özetlenir; düz metin saklanmaz.
+- KVKK aydınlatma metni değişirse `KVKK_VERSION` (app/main.py) güncellenir.
+
 ## Şablonlar
 - `templates/` altındaki .docx dosyalarının düzeni değiştirilmez; yalnızca doldurulur ve
   bilinen hatalar düzeltilir (KÜLÜTR→KÜLTÜR, imza formunda iki kez geçen 15, sondaki boş
