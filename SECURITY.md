@@ -57,6 +57,7 @@ reporting.*
 | Kaba kuvvet | Giriş, yönetim girişi ve geliştirici girişi IP başına 5/dk; kayıt 3/saat. Hatalı girişte topluluğun var olup olmadığı belli edilmez. |
 | Sahte/istenmeyen topluluk | Yeni kayıtlar "onay bekliyor" durumunda açılır; geliştirici onaylamadan giriş yapılamaz. |
 | Kalıcı kişisel veri (YK/danışman) | KVKK aydınlatma metni (`/kvkk`), üç ayrı onay (tek kutuda: aydınlatma, ilgili kişilerin izni, yurt dışı aktarım), onay sürümü ve tarihi kaydedilir; hesap ve tüm kayıtları tek düğmeyle kalıcı silinir. |
+| Geliştiricinin gereğinden fazla veri görmesi | Geliştirici paneli yalnızca topluluk adı, durum, belge sayıları ve topluluğun tek iletişim kişisini (ad, görev, e-posta, telefon) gösterir; danışman/YK bilgileri gösterilmez (testli). |
 | Geliştiricinin dilekçe içeriğine erişmesi | Veritabanında dilekçe içeriği için tablo/sütun yoktur; kullanım tablosu yalnızca `(topluluk, zaman, belge türü)` tutar (testli). |
 | Veritabanı bağlantısı | PostgreSQL bağlantısı TLS ile (`sslmode=require`); bağlantı adresi yalnızca ortam değişkeninde. |
 

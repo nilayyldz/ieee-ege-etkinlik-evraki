@@ -459,7 +459,7 @@
         yonetim_kurulu: [{ ad: v("#r_m_ad"), gorev: v("#r_m_gorev"), telefon: v("#r_m_tel") }],
         member_password: $("#r_pw").value,
         admin_password: $("#r_apw").value,
-        contact: v("#r_contact"),
+        iletisim: { ad: v("#rc_ad"), gorev: v("#rc_gorev"), eposta: v("#rc_eposta"), telefon: v("#rc_tel") },
         kvkk_onay: true,
       });
       const data = await res.json();
@@ -507,6 +507,10 @@
     if (!res.ok) throw new Error("yetki yok");
     const d = await res.json();
     $("#a_slug").value = d.kullanici_adi;
+    $("#ac_ad").value = d.iletisim.ad;
+    $("#ac_gorev").value = d.iletisim.gorev;
+    $("#ac_eposta").value = d.iletisim.eposta;
+    $("#ac_tel").value = d.iletisim.telefon;
     $("#a_name").value = d.topluluk_adi;
     $("#a_text").value = d.topluluk_adi_metin || "";
     $("#a_adv_name").value = d.danisman.unvan_ad;
@@ -540,6 +544,10 @@
     try {
       const res = await api("PUT", "/api/admin/config", {
         kullanici_adi: $("#a_slug").value.trim().toLowerCase(),
+        iletisim: $("#ac_ad").value.trim() ? {
+          ad: $("#ac_ad").value.trim(), gorev: $("#ac_gorev").value.trim(),
+          eposta: $("#ac_eposta").value.trim(), telefon: $("#ac_tel").value.trim(),
+        } : null,
         topluluk_adi: $("#a_name").value.trim(),
         topluluk_adi_metin: $("#a_text").value.trim(),
         danisman: { unvan_ad: $("#a_adv_name").value.trim(), telefon: $("#a_adv_tel").value.trim() },

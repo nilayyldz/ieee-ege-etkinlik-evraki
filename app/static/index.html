@@ -84,8 +84,16 @@
           <input id="r_apw" type="password" autocomplete="new-password" required></div>
         <div class="field"><label for="r_apw2">Yönetim şifresi (tekrar) *</label>
           <input id="r_apw2" type="password" autocomplete="new-password" required></div>
-        <div class="field span-2"><label for="r_contact">İletişim e-postası (onay için) *</label>
-          <input id="r_contact" type="email" maxlength="200" required></div>
+        <h3 class="span-2">İletişim kişisi</h3>
+        <p class="hint span-2">Başvurunuzla ilgili size ulaşabileceğimiz tek kişi. Bu bilgiler yalnızca hizmeti işleten kişi tarafından görülür.</p>
+        <div class="field"><label for="rc_ad">Ad Soyad *</label>
+          <input id="rc_ad" maxlength="120" autocomplete="name"></div>
+        <div class="field"><label for="rc_gorev">Görevi</label>
+          <input id="rc_gorev" maxlength="120" placeholder="ör. YK Başkanı"></div>
+        <div class="field"><label for="rc_eposta">E-posta *</label>
+          <input id="rc_eposta" type="email" maxlength="200" autocomplete="email"></div>
+        <div class="field"><label for="rc_tel">Telefon *</label>
+          <input id="rc_tel" maxlength="25" inputmode="tel" autocomplete="tel"></div>
         <div class="span-2 consents">
           <label class="check"><input type="checkbox" id="r_k1"> <span><a href="/kvkk" target="_blank" rel="noopener">KVKK Aydınlatma Metni</a>'ni okudum; girdiğim danışman ve YK üyelerinin bilgilerinin bu amaçla işlenmesi için izinlerini aldım ve verilerin AB'deki sunucularda saklanmasına açık rıza veriyorum.</span></label>
         </div>
@@ -118,6 +126,18 @@
           <h3 class="span-2">Danışman</h3>
           <div class="field"><label for="a_adv_name">Unvan, Ad Soyad</label><input id="a_adv_name" maxlength="120"></div>
           <div class="field"><label for="a_adv_tel">Telefon</label><input id="a_adv_tel" maxlength="25" inputmode="tel"></div>
+        </div>
+        <div class="grid">
+        <h3 class="span-2">İletişim kişisi</h3>
+        <p class="hint span-2">Hizmeti işleten kişinin topluluğunuza ulaşabileceği kişi. Görev değişince güncelleyin.</p>
+        <div class="field"><label for="ac_ad">Ad Soyad *</label>
+          <input id="ac_ad" maxlength="120" autocomplete="name"></div>
+        <div class="field"><label for="ac_gorev">Görevi</label>
+          <input id="ac_gorev" maxlength="120" placeholder="ör. YK Başkanı"></div>
+        <div class="field"><label for="ac_eposta">E-posta *</label>
+          <input id="ac_eposta" type="email" maxlength="200" autocomplete="email"></div>
+        <div class="field"><label for="ac_tel">Telefon *</label>
+          <input id="ac_tel" maxlength="25" inputmode="tel" autocomplete="tel"></div>
         </div>
         <h3>Yönetim kurulu</h3>
         <p class="hint">Sıralama, dilekçedeki "İmzalayan YK üyesi" menüsünde de aynı olur.</p>

@@ -47,6 +47,24 @@
     return b;
   }
 
+  function contactCell(r) {
+    const td = el("td", undefined, "contact-cell");
+    if (!r.contact_name && !r.contact) { td.textContent = "—"; return td; }
+    td.appendChild(el("strong", r.contact_name || "—"));
+    if (r.contact_role) td.appendChild(el("div", r.contact_role, "hint"));
+    if (r.contact) {
+      const a = el("a", r.contact);
+      a.href = `mailto:${r.contact}`;
+      td.appendChild(el("div")).appendChild(a);
+    }
+    if (r.contact_phone) {
+      const a = el("a", r.contact_phone);
+      a.href = `tel:${r.contact_phone.replace(/\s/g, "")}`;
+      td.appendChild(el("div")).appendChild(a);
+    }
+    return td;
+  }
+
   async function setStatus(id, status) {
     await api("POST", `/api/dev/communities/${id}/status`, { status });
     await load();
@@ -72,7 +90,7 @@
       const st = el("td");
       st.appendChild(el("span", STATUS[r.status] || r.status, `status-pill ${r.status}`));
       tr.append(name, st, el("td", String(r.total)), el("td", String(r.last30)),
-        el("td", fmt(r.last_used)), el("td", fmt(r.created_at)), el("td", r.contact || "—"));
+        el("td", fmt(r.last_used)), el("td", fmt(r.created_at)), contactCell(r));
       const actions = el("td");
       if (r.status !== "active") actions.appendChild(actionButton("Onayla", () => setStatus(r.id, "active").catch(fail), "btn small primary"));
       if (r.status === "active") actions.appendChild(actionButton("Kapat", () => setStatus(r.id, "disabled").catch(fail)));

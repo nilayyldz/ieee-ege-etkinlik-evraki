@@ -289,3 +289,10 @@ th { color: var(--muted); font-weight: 600; background: var(--field); position: 
   .member-row { grid-template-columns: 1fr; padding-bottom: 8px; border-bottom: 1px dashed var(--line); }
 }
 .credit { margin-top: 4px; }
+
+/* geliştirici paneli tablosu: ad ve iletişim sütunları kırılarak sığsın */
+#dev-panel .table-wrap td { white-space: normal; vertical-align: top; }
+#dev-panel .table-wrap td:first-child { min-width: 180px; }
+.contact-cell { min-width: 200px; }
+.contact-cell a { color: var(--primary); word-break: break-all; }
+#dev-panel .table-wrap td:last-child { white-space: nowrap; }
