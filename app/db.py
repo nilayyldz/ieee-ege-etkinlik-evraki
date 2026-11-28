@@ -192,10 +192,12 @@ class Store:
         status: str = "pending", contact: str = "", kvkk_version: str = "",
     ) -> int:
         if not SLUG_RE.fullmatch(slug):
-            raise StoreError("Kısa ad yalnızca küçük harf, rakam ve tire içerebilir (4-40).")
+            raise StoreError(
+                "Kullanıcı adı 4-40 karakter olmalı; yalnızca küçük harf, rakam ve tire içerebilir."
+            )
         club = validate_club(data)
         if self.community(slug=slug) is not None:
-            raise StoreError("Bu kısa ad kullanılıyor; başka bir kısa ad seçin.")
+            raise StoreError("Bu kullanıcı adı kullanılıyor; başka bir ad seçin.")
         with self.engine.begin() as c:
             cid = c.execute(insert(communities).values(
                 slug=slug, name=club.topluluk_adi, name_text=club.topluluk_adi_metin,
@@ -223,6 +225,18 @@ class Store:
         if values:
             with self.engine.begin() as c:
                 c.execute(update(communities).where(communities.c.id == cid).values(**values))
+
+    def set_slug(self, cid: int, slug: str) -> None:
+        """Kullanıcı adını değiştir (benzersiz olmalı)."""
+        if not SLUG_RE.fullmatch(slug):
+            raise StoreError(
+                "Kullanıcı adı 4-40 karakter olmalı; yalnızca küçük harf, rakam ve tire içerebilir."
+            )
+        other = self.community(slug=slug)
+        if other is not None and other["id"] != cid:
+            raise StoreError("Bu kullanıcı adı kullanılıyor; başka bir ad seçin.")
+        with self.engine.begin() as c:
+            c.execute(update(communities).where(communities.c.id == cid).values(slug=slug))
 
     def set_status(self, cid: int, status: str) -> None:
         if status not in STATUSES:

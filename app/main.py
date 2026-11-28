@@ -111,9 +111,17 @@ class RegisterBody(ClubIn):
     member_password: Password
     admin_password: Password
     contact: Annotated[str, StringConstraints(strip_whitespace=True, min_length=5, max_length=200)]
-    kvkk_aydinlatma: bool
-    kvkk_izin: bool
-    kvkk_yurtdisi: bool
+    # Tek onay kutusu: aydınlatma metni + ilgili kişilerin izni + yurt dışında saklama
+    kvkk_onay: bool
+
+
+class AdminClubIn(ClubIn):
+    kullanici_adi: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] = ""
+
+    def as_data(self) -> dict:
+        data = super().as_data()
+        data.pop("kullanici_adi", None)
+        return data
 
 
 class PasswordsBody(_Body):
@@ -367,13 +375,10 @@ def create_app(
         return {"images": sorted(n for n in images if n != "group.webp")}
 
     # --- topluluk girişi ---------------------------------------------------------------
-    @app.get("/api/communities")
-    def communities_list():
-        return {
-            "communities": [{"slug": c["slug"], "name": c["name"]}
-                            for c in store.active_communities()],
-            "registration_open": not settings.demo,
-        }
+    @app.get("/api/info")
+    def public_info():
+        # Topluluk listesi bilinçli olarak gösterilmez; giriş kullanıcı adıyla yapılır.
+        return {"registration_open": not settings.demo}
 
     @app.get("/api/session")
     def session(request: Request):
@@ -394,18 +399,19 @@ def create_app(
         verify_csrf(request, settings.trust_proxy)
         body = await parse_body(request, LoginBody)
         active = store.active_communities()
-        if body.slug:
-            row = next((c for c in active if c["slug"] == body.slug), None)
+        username = body.slug.strip().lower()
+        if username:
+            row = next((c for c in active if c["slug"] == username), None)
         elif len(active) == 1:
             row = active[0]
         else:
-            raise HTTPException(status_code=400, detail="Lütfen topluluğunuzu seçin.")
+            raise HTTPException(status_code=400, detail="Kullanıcı adınızı girin.")
         ok = row is not None and (
             verify_password(body.password, row["member_pw"]) if row["member_pw"] else True
         )
         if not ok:
             logger.warning("Başarısız giriş denemesi.")
-            raise HTTPException(status_code=401, detail="Topluluk veya şifre hatalı.")
+            raise HTTPException(status_code=401, detail="Kullanıcı adı veya şifre hatalı.")
         new_session(request, cid=row["id"], auth_at=int(time.time()))
         return {"ok": True}
 
@@ -491,8 +497,8 @@ def create_app(
         limit(request, "register")
         verify_csrf(request, settings.trust_proxy)
         body = await parse_body(request, RegisterBody)
-        if not (body.kvkk_aydinlatma and body.kvkk_izin and body.kvkk_yurtdisi):
-            raise HTTPException(status_code=422, detail="KVKK onaylarının tümü gereklidir.")
+        if not body.kvkk_onay:
+            raise HTTPException(status_code=422, detail="KVKK onayı gereklidir.")
         for pw in (body.member_password, body.admin_password):
             problem = check_strength(pw)
             if problem:
@@ -501,9 +507,12 @@ def create_app(
             raise HTTPException(
                 status_code=422, detail="Yönetim şifresi topluluk şifresinden farklı olmalı."
             )
-        slug = body.slug or slugify(body.topluluk_adi)
+        slug = (body.slug or slugify(body.topluluk_adi)).lower()
         if not SLUG_RE.fullmatch(slug):
-            raise HTTPException(status_code=422, detail="Kısa ad geçersiz.")
+            raise HTTPException(
+                status_code=422,
+                detail="Kullanıcı adı 4-40 karakter olmalı; küçük harf, rakam ve tire içerebilir.",
+            )
         try:
             store.create_community(
                 slug=slug, data=body.as_data(), status="pending", contact=body.contact,
@@ -532,15 +541,20 @@ def create_app(
         cid = current_cid(request)
         if cid is None or not is_admin(request, cid):
             raise HTTPException(status_code=403, detail="Yönetim paneli şifresi gerekiyor.")
-        return {**store.data(cid), "persistent": store.persistent, "demo": settings.demo}
+        return {
+            **store.data(cid), "kullanici_adi": store.community(cid=cid)["slug"],
+            "persistent": store.persistent, "demo": settings.demo,
+        }
 
     @app.put("/api/admin/config")
     async def admin_save(request: Request):
         cid = admin_guard(request)
-        body = await parse_body(request, ClubIn)
+        body = await parse_body(request, AdminClubIn)
         if settings.demo:
             raise HTTPException(status_code=403, detail="Demo'da değişiklikler kaydedilmez.")
         try:
+            if body.kullanici_adi:
+                store.set_slug(cid, body.kullanici_adi.lower())
             club = store.update_club(cid, body.as_data())
         except StoreError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from None

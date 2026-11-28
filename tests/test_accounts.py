@@ -34,9 +34,7 @@ def register_body(**kw) -> dict:
         "member_password": "uye-sifresi-123",
         "admin_password": "yonetici-sifre-456",
         "contact": "robotik@example.com",
-        "kvkk_aydinlatma": True,
-        "kvkk_izin": True,
-        "kvkk_yurtdisi": True,
+        "kvkk_onay": True,
     }
     body.update(kw)
     return body
@@ -92,8 +90,9 @@ def test_weak_passwords(pw):
 def test_register_requires_approval_then_login(c):
     r = c.post("/api/register", json=register_body(), headers=headers(c))
     assert r.status_code == 200, r.text
-    slugs = [x["slug"] for x in c.get("/api/communities").json()["communities"]]
-    assert "robotik" not in slugs  # onay bekliyor
+    h0 = headers(c)
+    r = c.post("/api/login", json={"slug": "robotik", "password": "uye-sifresi-123"}, headers=h0)
+    assert r.status_code == 401  # onay bekliyor
 
     h = dev_login(c)
     rows = c.get("/api/dev/communities").json()["communities"]
@@ -112,10 +111,10 @@ def test_register_requires_approval_then_login(c):
 @pytest.mark.parametrize(
     ("override", "fragment"),
     [
-        ({"kvkk_izin": False}, "KVKK"),
+        ({"kvkk_onay": False}, "KVKK"),
         ({"admin_password": "uye-sifresi-123"}, "farklı"),
         ({"member_password": "kisa"}, "10"),
-        ({"slug": "Büyük Harf!"}, "Kısa ad"),
+        ({"slug": "bosluklu ad!"}, "Kullanıcı adı"),
     ],
 )
 def test_register_validation(c, override, fragment):
@@ -154,7 +153,7 @@ def test_login_needs_community_when_several(c):
     h = headers(c)
     assert c.post("/api/login", json={"password": PASSWORD}, headers=h).status_code == 400
     r = c.post("/api/login", json={"slug": "ikinci", "password": PASSWORD}, headers=h)
-    assert r.status_code == 401 and r.json()["detail"] == "Topluluk veya şifre hatalı."
+    assert r.status_code == 401 and r.json()["detail"] == "Kullanıcı adı veya şifre hatalı."
 
 
 def test_disabled_community_cannot_log_in(c):
@@ -249,8 +248,9 @@ def test_admin_session_does_not_carry_to_other_community(c):
 def test_admin_deletes_community(c):
     h = admin_login(c)
     assert c.delete("/api/admin/community", headers=h).status_code == 200
-    assert c.get("/api/communities").json()["communities"] == []
     assert c.get("/api/config").status_code == 401
+    h = headers(c)
+    assert c.post("/api/login", json={"password": PASSWORD}, headers=h).status_code in (400, 401)
 
 
 # --------------------------------------------------------------------------- geliştirici paneli
@@ -327,3 +327,45 @@ def test_store_persists_across_restarts(tmp_path, club):
 def test_kvkk_page_served(c):
     r = c.get("/kvkk")
     assert r.status_code == 200 and "Aydınlatma" in r.text
+
+
+def test_info_does_not_list_communities(c):
+    data = c.get("/api/info").json()
+    assert data == {"registration_open": True}
+    assert c.get("/api/communities").status_code in (404, 405)
+
+
+def test_username_is_case_insensitive(c):
+    h = headers(c)
+    r = c.post(
+        "/api/login",
+        json={"slug": "  IEEE-Ege-Ogrenci-Toplulugu ", "password": PASSWORD},
+        headers=h,
+    )
+    assert r.status_code == 200
+
+
+def test_admin_changes_username(c):
+    store: Store = c.app.state.store
+    store.create_community(
+        slug="robotik",
+        data=club_body(),
+        member_pw=hash_password("rob-12345678"),
+        admin_pw=None,
+        status="active",
+    )
+    h = headers(c)
+    c.post(
+        "/api/login", json={"slug": "ieee-ege-ogrenci-toplulugu", "password": PASSWORD}, headers=h
+    )
+    assert c.post("/api/admin/login", json={"password": ADMIN_PW}, headers=h).status_code == 200
+    body = {**club_body(name="IEEE EGE ÖĞRENCİ TOPLULUĞU"), "kullanici_adi": "robotik"}
+    r = c.put("/api/admin/config", json=body, headers=h)
+    assert r.status_code == 422 and "kullanılıyor" in r.text
+    body["kullanici_adi"] = "IEEE-Ege"
+    assert c.put("/api/admin/config", json=body, headers=h).status_code == 200
+    assert c.get("/api/admin/config").json()["kullanici_adi"] == "ieee-ege"
+    c.post("/api/logout", json={}, headers=h)
+    h = headers(c)
+    r = c.post("/api/login", json={"slug": "ieee-ege", "password": PASSWORD}, headers=h)
+    assert r.status_code == 200
