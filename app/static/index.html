@@ -17,6 +17,7 @@
         <h1>Etkinlik Evrakı</h1>
         <p class="sub" id="club-name">SKS bilgilendirme ve katılım formları</p>
       </div>
+      <button type="button" id="admin-btn" class="btn ghost on-dark" hidden>Yönetim</button>
       <button type="button" id="logout" class="btn ghost on-dark" hidden>Çıkış</button>
     </div>
   </header>
@@ -33,12 +34,113 @@
     <section id="login-view" class="card login" hidden>
       <img class="login-mascot" src="/static/img/icarus.webp" alt="IEEE Ege maskotu Icarus" width="140" height="140">
       <h2>Merhaba!</h2>
-      <p class="hint">Etkinlik evraklarını hazırlamak için topluluk şifresini girin.</p>
+      <p class="hint">Etkinlik evraklarını hazırlamak için topluluğunuzu seçip şifrenizi girin.</p>
       <form id="login-form" autocomplete="off">
+        <div class="field" id="community-field" hidden>
+          <label for="community">Topluluk</label>
+          <select id="community"></select>
+        </div>
         <label for="password">Şifre</label>
         <input id="password" name="password" type="password" required autocomplete="current-password">
         <button type="submit" class="btn primary block">Giriş yap</button>
       </form>
+      <p class="hint center" id="register-link-wrap">Topluluğunuz listede yok mu?
+        <button type="button" class="linkbtn" id="show-register">Topluluk hesabı oluşturun</button></p>
+      <p class="hint center"><a href="/kvkk">KVKK Aydınlatma Metni</a></p>
+    </section>
+
+    <!-- Kayıt -->
+    <section id="register-view" class="card" hidden>
+      <img class="mascot" src="/static/img/kalem.webp" alt="" width="84" height="84">
+      <h2>Topluluk hesabı oluştur</h2>
+      <p class="hint">Başvurunuz onaylandıktan sonra topluluk şifrenizle giriş yapabilirsiniz.
+        Diğer YK üyelerini onaydan sonra yönetim panelinden ekleyebilirsiniz.</p>
+      <form id="register-form" class="grid" autocomplete="off" novalidate>
+        <div class="field"><label for="r_name">Topluluk adı *</label>
+          <input id="r_name" maxlength="120" placeholder="ROBOTİK ÖĞRENCİ TOPLULUĞU" required></div>
+        <div class="field"><label for="r_slug">Kısa ad (giriş için) *</label>
+          <input id="r_slug" maxlength="40" placeholder="robotik" required pattern="[a-z0-9-]{4,40}"></div>
+        <div class="field span-2"><label for="r_text">Metinde geçecek ad</label>
+          <input id="r_text" maxlength="120" placeholder="Robotik Öğrenci Topluluğu"></div>
+        <h3 class="span-2">Danışman</h3>
+        <div class="field"><label for="r_adv_name">Unvan, Ad Soyad *</label>
+          <input id="r_adv_name" maxlength="120" required></div>
+        <div class="field"><label for="r_adv_tel">Telefon *</label>
+          <input id="r_adv_tel" maxlength="25" inputmode="tel" required></div>
+        <h3 class="span-2">İlk yönetim kurulu üyesi</h3>
+        <div class="field"><label for="r_m_ad">Ad Soyad *</label>
+          <input id="r_m_ad" maxlength="120" required></div>
+        <div class="field"><label for="r_m_gorev">Görev *</label>
+          <input id="r_m_gorev" maxlength="120" value="YÖNETİM KURULU BAŞKANI" required></div>
+        <div class="field span-2"><label for="r_m_tel">Telefon *</label>
+          <input id="r_m_tel" maxlength="25" inputmode="tel" required></div>
+        <h3 class="span-2">Şifreler</h3>
+        <p class="hint span-2">Topluluk şifresi dilekçe hazırlayan üyelerle paylaşılır. Yönetim
+          şifresi yalnızca YK ve danışman bilgilerini değiştirecek kişilerde olmalı. En az 10
+          karakter; harf ve rakam/işaret içermeli.</p>
+        <div class="field"><label for="r_pw">Topluluk şifresi *</label>
+          <input id="r_pw" type="password" autocomplete="new-password" required></div>
+        <div class="field"><label for="r_pw2">Topluluk şifresi (tekrar) *</label>
+          <input id="r_pw2" type="password" autocomplete="new-password" required></div>
+        <div class="field"><label for="r_apw">Yönetim şifresi *</label>
+          <input id="r_apw" type="password" autocomplete="new-password" required></div>
+        <div class="field"><label for="r_apw2">Yönetim şifresi (tekrar) *</label>
+          <input id="r_apw2" type="password" autocomplete="new-password" required></div>
+        <div class="field span-2"><label for="r_contact">İletişim e-postası (onay için) *</label>
+          <input id="r_contact" type="email" maxlength="200" required></div>
+        <div class="span-2 consents">
+          <label class="check"><input type="checkbox" id="r_k1"> <span><a href="/kvkk" target="_blank" rel="noopener">KVKK Aydınlatma Metni</a>'ni okudum.</span></label>
+          <label class="check"><input type="checkbox" id="r_k2"> <span>Girdiğim danışman ve YK üyelerini bilgilendirdim; bilgilerinin bu amaçla işlenmesi için izinlerini aldım.</span></label>
+          <label class="check"><input type="checkbox" id="r_k3"> <span>Verilerin yurt dışındaki (AB) sunucularda saklanmasına açık rıza veriyorum.</span></label>
+        </div>
+        <div class="span-2 actions-row">
+          <button type="button" class="btn ghost" data-back>Vazgeç</button>
+          <button type="submit" class="btn primary">Başvuruyu gönder</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Yönetim paneli -->
+    <section id="admin-view" class="card" hidden>
+      <img class="mascot" src="/static/img/gozetmen.webp" alt="" width="84" height="84">
+      <h2>Yönetim paneli</h2>
+      <form id="admin-login-form" autocomplete="off">
+        <p class="hint">YK ve danışman bilgilerini değiştirmek için yönetim şifresini girin.</p>
+        <label for="admin-password">Yönetim şifresi</label>
+        <input id="admin-password" type="password" autocomplete="current-password" required>
+        <div class="actions-row">
+          <button type="button" class="btn ghost" data-back>Dilekçe paneline dön</button>
+          <button type="submit" class="btn primary">Aç</button>
+        </div>
+      </form>
+      <div id="admin-editor" hidden>
+        <div class="alert warn" id="admin-persist-warn" hidden><div><strong>Kalıcı veritabanı bağlı değil.</strong> Değişiklikler sunucu yeniden başlayınca kaybolur.</div></div>
+        <div class="grid">
+          <div class="field"><label for="a_name">Topluluk adı</label><input id="a_name" maxlength="120"></div>
+          <div class="field"><label for="a_text">Metinde geçecek ad</label><input id="a_text" maxlength="120"></div>
+          <h3 class="span-2">Danışman</h3>
+          <div class="field"><label for="a_adv_name">Unvan, Ad Soyad</label><input id="a_adv_name" maxlength="120"></div>
+          <div class="field"><label for="a_adv_tel">Telefon</label><input id="a_adv_tel" maxlength="25" inputmode="tel"></div>
+        </div>
+        <h3>Yönetim kurulu</h3>
+        <p class="hint">Sıralama, dilekçedeki "İmzalayan YK üyesi" menüsünde de aynı olur.</p>
+        <div id="admin-members"></div>
+        <button type="button" class="btn ghost block-mobile" id="admin-add-member">+ Üye ekle</button>
+        <div class="actions-row">
+          <button type="button" class="btn ghost" data-back>Dilekçe paneline dön</button>
+          <button type="button" class="btn primary" id="admin-save">Kaydet</button>
+        </div>
+        <h3>Şifreleri değiştir</h3>
+        <div class="grid">
+          <div class="field"><label for="a_pw">Yeni topluluk şifresi</label><input id="a_pw" type="password" autocomplete="new-password"></div>
+          <div class="field"><label for="a_apw">Yeni yönetim şifresi</label><input id="a_apw" type="password" autocomplete="new-password"></div>
+        </div>
+        <p class="hint">Değiştirmek istemediğiniz alanı boş bırakın.</p>
+        <button type="button" class="btn" id="admin-save-pw">Şifreleri güncelle</button>
+        <h3 class="danger-title">Topluluk hesabını sil</h3>
+        <p class="hint">Hesap, YK listesi ve kullanım kayıtları kalıcı olarak silinir. Bu işlem geri alınamaz.</p>
+        <button type="button" class="btn danger" id="admin-delete">Topluluk hesabını sil</button>
+      </div>
     </section>
 
     <!-- Ana form -->
@@ -143,6 +245,7 @@
           <div class="field">
             <label for="yk_index">İmzalayan YK üyesi *</label>
             <select id="yk_index" name="yk_index" required></select>
+            <p class="hint">"Boş bırak" seçilirse imza kutusu elle doldurulmak üzere boş kalır.</p>
           </div>
         </div>
       </section>
@@ -250,9 +353,23 @@
   </div>
 
   <footer class="foot">
+    <p class="wrap"><a href="/kvkk">KVKK Aydınlatma Metni</a></p>
     <img class="group" src="/static/img/group.webp" alt="IEEE Ege maskotları" width="900" height="300" loading="lazy">
     <p class="wrap">Girilen bilgiler sunucuda veya tarayıcıda saklanmaz.</p>
   </footer>
+
+  <template id="member-tpl">
+    <div class="member-row">
+      <input data-k="ad" maxlength="120" placeholder="Ad Soyad" aria-label="Ad Soyad">
+      <input data-k="gorev" maxlength="120" placeholder="Görev" aria-label="Görev">
+      <input data-k="telefon" maxlength="25" inputmode="tel" placeholder="Telefon" aria-label="Telefon">
+      <div class="member-actions">
+        <button type="button" class="btn small ghost" data-move="-1" aria-label="Yukarı taşı">↑</button>
+        <button type="button" class="btn small ghost" data-move="1" aria-label="Aşağı taşı">↓</button>
+        <button type="button" class="btn small ghost danger" data-remove aria-label="Kaldır">✕</button>
+      </div>
+    </div>
+  </template>
 
   <template id="speaker-tpl">
     <div class="speaker">

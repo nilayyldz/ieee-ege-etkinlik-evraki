@@ -141,7 +141,7 @@
       amac: fieldValue("amac").trim(),
       konusmacilar: await speakers(),
       dilekce_tarihi: fieldValue("dilekce_tarihi"),
-      yk_index: Number(fieldValue("yk_index") || 0),
+      yk_index: fieldValue("yk_index") === "" ? null : Number(fieldValue("yk_index")),
       gozetmen_var: $("#gozetmen_var").checked,
       gozetmen: $("#gozetmen_var").checked ? supervisor() : {},
     };
@@ -345,20 +345,39 @@
     $("#sec-katilimci").scrollIntoView({ behavior: "smooth" });
   }
 
+  // ---------------------------------------------------------------- görünümler
+  const VIEWS = ["#login-view", "#register-view", "#admin-view", "#event-form"];
+
+  function showView(id) {
+    VIEWS.forEach((v) => { $(v).hidden = v !== id; });
+    $("#mobile-bar").hidden = id !== "#event-form";
+    $("#admin-btn").hidden = !(state.loggedIn && state.adminEnabled && id === "#event-form");
+    $("#logout").hidden = !(state.loggedIn && state.authRequired);
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+
   // ---------------------------------------------------------------- oturum
   function showLogin() {
-    $("#login-view").hidden = false;
-    $("#event-form").hidden = true;
-    $("#logout").hidden = true;
-    $("#mobile-bar").hidden = true;
+    state.loggedIn = false;
+    showView("#login-view");
     $("#password").focus();
+  }
+
+  async function loadCommunities() {
+    const data = await (await api("GET", "/api/communities")).json();
+    const sel = $("#community");
+    sel.replaceChildren();
+    data.communities.forEach((c) => sel.appendChild(new Option(c.name, c.slug)));
+    $("#community-field").hidden = data.communities.length <= 1;
+    $("#register-link-wrap").hidden = !data.registration_open;
   }
 
   async function login(ev) {
     ev.preventDefault();
     clearAlerts();
     try {
-      await api("POST", "/api/login", { password: $("#password").value });
+      const slug = $("#community-field").hidden ? "" : $("#community").value;
+      await api("POST", "/api/login", { slug, password: $("#password").value });
       try { sessionStorage.setItem(TAB_KEY, "1"); } catch (_) { /* yok say */ }
       $("#password").value = "";
       await startApp(true);
@@ -369,7 +388,7 @@
 
   async function logout() {
     try { await api("POST", "/api/logout", {}); } catch (_) { /* yok say */ }
-    $("#event-form").hidden = true;
+    VIEWS.forEach((v) => { $(v).hidden = true; });
     $("#mobile-bar").hidden = true;
     clearAlerts();
     showAlert("ok", "Görüşmek üzere!", [], "baybay.webp");
@@ -377,7 +396,8 @@
   }
 
   function watchDownloadSection() {
-    if (!("IntersectionObserver" in window)) return;
+    if (!("IntersectionObserver" in window) || state.watching) return;
+    state.watching = true;
     const bar = $("#mobile-bar");
     new IntersectionObserver((entries) => {
       entries.forEach((e) => { bar.hidden = e.isIntersecting || $("#event-form").hidden; });
@@ -386,11 +406,17 @@
 
   async function startApp(authRequired) {
     const cfg = await (await api("GET", "/api/config")).json();
+    state.loggedIn = true;
+    state.authRequired = authRequired;
+    state.adminEnabled = cfg.admin_enabled;
     $("#club-name").textContent = cfg.topluluk_adi;
     const sel = $("#yk_index");
+    const previous = sel.value;
     sel.replaceChildren();
     cfg.yonetim_kurulu.forEach((m) => sel.appendChild(new Option(`${m.ad} — ${m.gorev}`, String(m.index))));
-    $("#dilekce_tarihi").value = cfg.today;
+    sel.appendChild(new Option("— Boş bırak (elle doldurulacak) —", ""));
+    if ([...sel.options].some((o) => o.value === previous)) sel.value = previous;
+    if (!$("#dilekce_tarihi").value) $("#dilekce_tarihi").value = cfg.today;
     state.pdf = cfg.pdf_available;
     $$('[data-output$="_pdf"]').forEach((b) => {
       b.disabled = !state.pdf;
@@ -399,18 +425,167 @@
     $("#pdf-hint").textContent = state.pdf
       ? "Telefondan doğrudan yazdırmak için PDF'i seçin. Değişiklik yapmak isterseniz Word'ü indirin."
       : "Bu sunucuda PDF üretimi kapalı; şimdilik Word (.docx) olarak indirebilirsiniz.";
-    if (cfg.demo) {
+    if (cfg.demo && $("#demo-banner").hidden) {
       $("#demo-banner").hidden = false;
       $("#demo-csv").addEventListener("click", loadDemoCsv);
     }
-    if (!cfg.demo && cfg.warnings.length) showAlert("warn", cfg.using_example ? "Örnek yapılandırma kullanılıyor" : "Yapılandırma uyarıları", cfg.warnings);
-    $("#login-view").hidden = true;
-    $("#event-form").hidden = false;
-    $("#mobile-bar").hidden = false;
-    $("#logout").hidden = !authRequired;
+    if (!cfg.demo && cfg.warnings.length) showAlert("warn", "Yapılandırma uyarıları", cfg.warnings);
+    showView("#event-form");
     renumberSpeakers();
     schedulePurpose();
     watchDownloadSection();
+  }
+
+  // ---------------------------------------------------------------- kayıt
+  const TR_FOLD = { ç: "c", ğ: "g", ı: "i", i: "i", ö: "o", ş: "s", ü: "u", â: "a", î: "i", û: "u" };
+
+  function slugify(name) {
+    return name.replace(/I/g, "ı").replace(/İ/g, "i").toLowerCase()
+      .replace(/[çğıiöşüâîû]/g, (ch) => TR_FOLD[ch] || ch)
+      .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+  }
+
+  async function register(ev) {
+    ev.preventDefault();
+    clearAlerts();
+    const v = (id) => $(id).value.trim();
+    if ($("#r_pw").value !== $("#r_pw2").value) { showAlert("error", "Topluluk şifreleri aynı değil."); return; }
+    if ($("#r_apw").value !== $("#r_apw2").value) { showAlert("error", "Yönetim şifreleri aynı değil."); return; }
+    if (!($("#r_k1").checked && $("#r_k2").checked && $("#r_k3").checked)) {
+      showAlert("error", "Devam etmek için KVKK onaylarının üçünü de işaretleyin."); return;
+    }
+    try {
+      const res = await api("POST", "/api/register", {
+        topluluk_adi: v("#r_name"),
+        topluluk_adi_metin: v("#r_text"),
+        slug: v("#r_slug"),
+        danisman: { unvan_ad: v("#r_adv_name"), telefon: v("#r_adv_tel") },
+        yonetim_kurulu: [{ ad: v("#r_m_ad"), gorev: v("#r_m_gorev"), telefon: v("#r_m_tel") }],
+        member_password: $("#r_pw").value,
+        admin_password: $("#r_apw").value,
+        contact: v("#r_contact"),
+        kvkk_aydinlatma: true, kvkk_izin: true, kvkk_yurtdisi: true,
+      });
+      const data = await res.json();
+      $("#register-form").reset();
+      showView("#login-view");
+      showAlert("ok", "Başvurunuz alındı!", [
+        `Kısa adınız: ${data.slug}`,
+        "Başvuru onaylandığında topluluk listesinde görünecek ve topluluk şifrenizle giriş yapabileceksiniz.",
+      ]);
+    } catch (err) {
+      handleError(err);
+    }
+  }
+
+  // ---------------------------------------------------------------- yönetim paneli
+  function memberRow(m = { ad: "", gorev: "", telefon: "" }) {
+    const node = $("#member-tpl").content.firstElementChild.cloneNode(true);
+    $$("input[data-k]", node).forEach((i) => { i.value = m[i.dataset.k] || ""; });
+    node.addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+      if (btn.hasAttribute("data-remove")) node.remove();
+      const dir = Number(btn.dataset.move || 0);
+      if (dir < 0 && node.previousElementSibling) node.parentNode.insertBefore(node, node.previousElementSibling);
+      if (dir > 0 && node.nextElementSibling) node.parentNode.insertBefore(node.nextElementSibling, node);
+    });
+    $("#admin-members").appendChild(node);
+    return node;
+  }
+
+  async function openAdmin() {
+    clearAlerts();
+    showView("#admin-view");
+    $("#admin-editor").hidden = true;
+    $("#admin-login-form").hidden = false;
+    try {
+      await loadAdmin();
+    } catch (_) {
+      $("#admin-password").focus();  // yönetim şifresi gerekiyor
+    }
+  }
+
+  async function loadAdmin() {
+    const res = await fetch("/api/admin/config", { credentials: "same-origin" });
+    if (!res.ok) throw new Error("yetki yok");
+    const d = await res.json();
+    $("#a_name").value = d.topluluk_adi;
+    $("#a_text").value = d.topluluk_adi_metin || "";
+    $("#a_adv_name").value = d.danisman.unvan_ad;
+    $("#a_adv_tel").value = d.danisman.telefon;
+    $("#admin-members").replaceChildren();
+    d.yonetim_kurulu.forEach((m) => memberRow(m));
+    $("#admin-persist-warn").hidden = d.persistent || d.demo;
+    $("#admin-login-form").hidden = true;
+    $("#admin-editor").hidden = false;
+  }
+
+  async function adminLogin(ev) {
+    ev.preventDefault();
+    clearAlerts();
+    try {
+      await api("POST", "/api/admin/login", { password: $("#admin-password").value });
+      $("#admin-password").value = "";
+      await loadAdmin();
+    } catch (err) {
+      handleError(err);
+    }
+  }
+
+  async function adminSave() {
+    clearAlerts();
+    const members = $$("#admin-members .member-row").map((row) => {
+      const o = {};
+      $$("input[data-k]", row).forEach((i) => { o[i.dataset.k] = i.value.trim(); });
+      return o;
+    }).filter((m) => m.ad || m.gorev || m.telefon);
+    try {
+      const res = await api("PUT", "/api/admin/config", {
+        topluluk_adi: $("#a_name").value.trim(),
+        topluluk_adi_metin: $("#a_text").value.trim(),
+        danisman: { unvan_ad: $("#a_adv_name").value.trim(), telefon: $("#a_adv_tel").value.trim() },
+        yonetim_kurulu: members,
+      });
+      const data = await res.json();
+      await loadAdmin();
+      showAlert("ok", "Kaydedildi.", data.warnings);
+    } catch (err) {
+      handleError(err);
+    }
+  }
+
+  async function adminPasswords() {
+    clearAlerts();
+    const body = { member_password: $("#a_pw").value, admin_password: $("#a_apw").value };
+    if (!body.member_password && !body.admin_password) { showAlert("warn", "Yeni şifre girilmedi."); return; }
+    try {
+      await api("POST", "/api/admin/passwords", body);
+      $("#a_pw").value = "";
+      $("#a_apw").value = "";
+      showAlert("ok", "Şifreler güncellendi.", ["Yeni topluluk şifresini üyelerle paylaşmayı unutmayın."]);
+    } catch (err) {
+      handleError(err);
+    }
+  }
+
+  async function adminDelete() {
+    if (!window.confirm("Topluluk hesabı, YK listesi ve kullanım kayıtları kalıcı olarak silinecek. Emin misiniz?")) return;
+    if (!window.confirm("Bu işlem geri alınamaz. Silmek için tekrar onaylayın.")) return;
+    try {
+      await api("DELETE", "/api/admin/community", {});
+      VIEWS.forEach((v) => { $(v).hidden = true; });
+      showAlert("ok", "Topluluk hesabı silindi.", [], "baybay.webp");
+      setTimeout(() => window.location.reload(), 1800);
+    } catch (err) {
+      handleError(err);
+    }
+  }
+
+  async function backToApp() {
+    clearAlerts();
+    if (state.loggedIn) await startApp(state.authRequired);
+    else showLogin();
   }
 
   async function init() {
@@ -426,6 +601,7 @@
         s.authenticated = false;
         state.csrf = (await (await api("GET", "/api/session")).json()).csrf;
       }
+      await loadCommunities();
       if (s.auth_required && !s.authenticated) showLogin();
       else await startApp(s.auth_required);
     } catch (err) {
@@ -437,6 +613,19 @@
   document.addEventListener("DOMContentLoaded", () => {
     $("#login-form").addEventListener("submit", login);
     $("#logout").addEventListener("click", logout);
+    $("#admin-btn").addEventListener("click", openAdmin);
+    $("#show-register").addEventListener("click", () => { clearAlerts(); showView("#register-view"); $("#r_name").focus(); });
+    $("#register-form").addEventListener("submit", register);
+    $("#r_name").addEventListener("input", () => {
+      if (!$("#r_slug").dataset.touched) $("#r_slug").value = slugify($("#r_name").value);
+    });
+    $("#r_slug").addEventListener("input", (e) => { e.target.dataset.touched = "1"; });
+    $("#admin-login-form").addEventListener("submit", adminLogin);
+    $("#admin-add-member").addEventListener("click", () => memberRow().querySelector("input").focus());
+    $("#admin-save").addEventListener("click", adminSave);
+    $("#admin-save-pw").addEventListener("click", adminPasswords);
+    $("#admin-delete").addEventListener("click", adminDelete);
+    $$("[data-back]").forEach((b) => b.addEventListener("click", backToApp));
     $("#add-speaker").addEventListener("click", addSpeaker);
     $("#gozetmen_var").addEventListener("change", (e) => { $("#gozetmen-fields").hidden = !e.target.checked; state.previewed = false; });
     $("#csv").addEventListener("change", onCsvChange);
