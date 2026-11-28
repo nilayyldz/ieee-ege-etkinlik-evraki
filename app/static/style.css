@@ -276,7 +276,7 @@ th { color: var(--muted); font-weight: 600; background: var(--field); position: 
 .consents .check input { margin-top: 3px; flex: none; }
 .member-row { display: grid; grid-template-columns: 1.2fr 1.2fr 1fr auto; gap: 8px; margin-bottom: 8px; align-items: center; }
 .member-actions { display: flex; gap: 4px; }
-.danger-title { color: #c0392b; margin-top: 26px; }
+.danger-zone { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--line); }
 .btn.danger:not(.ghost) { border-color: #c0392b; }
 .legal h3 { margin-top: 18px; }
 .legal p, .legal li { line-height: 1.6; }
