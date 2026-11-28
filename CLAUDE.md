@@ -39,7 +39,7 @@ her oturumda geçerlidir.
 - Metin yazarken biçim korunur: paragrafın tamamı değişiyorsa ilk run'a yazılır, diğer
   run'lar temizlenir; yalnızca bir yer tutucu değişiyorsa run içinde değiştirilir.
 - Türkçe büyük/küçük harf için `app/text_tr.py` kullanılır (`str.upper()` değil).
-- Bilgilendirme formuna yalnızca tarih yazılır (saat yok); imza formundaki
+- Saat girildiyse bilgilendirme formunda tarihin yanına yazılır; imza formundaki
   "YERİ/SAATİ" alanına etkinlik saati yazılır.
 
 ## Geliştirme

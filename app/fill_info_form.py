@@ -20,7 +20,7 @@ from docx.oxml.ns import qn
 from app import docx_utils as du
 from app.config_loader import ClubConfig, Person
 from app.models import EventForm, Speaker, Supervisor
-from app.text_tr import format_date, locative, tr_title, tr_upper
+from app.text_tr import format_date, format_time, locative, tr_title, tr_upper
 
 DATE_RE = re.compile(r"[…\.]+/[…\.]+/[…\.]+")
 NAME_RE = re.compile(r"…{5,}")
@@ -64,9 +64,12 @@ def _fill_details(doc: DocxDocument, event: EventForm) -> None:
     du.set_cell_text(
         du.cell(t, 3, 1), "Var (Afiş resmi yazı ekindedir.)" if event.afis else "Yok"
     )
-    # Bilgilendirme formuna yalnızca tarih yazılır (saat yok).
-    du.set_cell_text(du.cell(t, 4, 2), format_date(event.baslama_tarihi))
-    du.set_cell_text(du.cell(t, 4, 4), format_date(event.end_date))
+    # Saat girildiyse tarihin yanına yazılır: 15.12.2026 – 09:00
+    def when(d, t):
+        return f"{format_date(d)} – {format_time(t)}" if t else format_date(d)
+
+    du.set_cell_text(du.cell(t, 4, 2), when(event.baslama_tarihi, event.baslama_saati))
+    du.set_cell_text(du.cell(t, 4, 4), when(event.end_date, event.bitis_saati))
     if event.ulasim_konaklama:
         du.set_cell_text(du.cell(t, 5, 1), event.ulasim_konaklama)
 

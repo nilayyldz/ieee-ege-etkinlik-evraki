@@ -45,17 +45,23 @@ def test_details_written_to_correct_cells(club):
     assert cell_text(t, 5, 1) == "Ulaşım ve konaklama yoktur."
 
 
-def test_dates_only_no_time(club):
+def test_dates_with_times(club):
     _, doc = build(club)
+    t = doc.tables[1]
+    assert cell_text(t, 4, 2) == "15.12.2026 – 09:00"
+    assert cell_text(t, 4, 4) == "16.12.2026 – 17:00"
+
+
+def test_dates_without_times(club):
+    _, doc = build(club, baslama_saati=None, bitis_saati=None)
     t = doc.tables[1]
     assert cell_text(t, 4, 2) == "15.12.2026"
     assert cell_text(t, 4, 4) == "16.12.2026"
-    assert "09:00" not in all_text(doc)
 
 
 def test_single_day_event_end_defaults_to_start(club):
     _, doc = build(club, bitis_tarihi=None)
-    assert cell_text(doc.tables[1], 4, 4) == "15.12.2026"
+    assert cell_text(doc.tables[1], 4, 4) == "15.12.2026 – 17:00"
 
 
 def test_formatting_preserved(club):
