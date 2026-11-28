@@ -37,7 +37,7 @@ class Settings:
     demo: bool = False
     # CSV (2 MB) + konuşmacı özgeçmişleri (toplam 15 MB) base64 ile ~%33 büyür.
     max_body_bytes: int = 24 * 1024 * 1024
-    session_max_age: int = 8 * 3600
+    session_max_age: int = 2 * 3600  # girişten en fazla 2 saat sonra yeniden şifre
 
     @property
     def production(self) -> bool:

@@ -190,7 +190,12 @@ def verify_csrf(request: Request, trust_proxy: bool = False) -> None:
 
 
 def is_authenticated(request: Request, settings: Settings) -> bool:
-    return not settings.auth_required or request.session.get("auth") is True
+    """Logged in, and the login is younger than ``session_max_age`` (server-side check;
+    the cookie itself is a browser-session cookie without an expiry date)."""
+    if not settings.auth_required:
+        return True
+    at = request.session.get("auth_at")
+    return isinstance(at, (int, float)) and 0 <= time.time() - at <= settings.session_max_age
 
 
 def check_password(settings: Settings, candidate: str) -> bool:

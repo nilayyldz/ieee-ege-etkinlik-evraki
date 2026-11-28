@@ -480,3 +480,22 @@ def test_https_redirect_ignores_forwarded_host(club):
         r = c.get("/", headers={"X-Forwarded-Host": "evil.example"}, follow_redirects=False)
         assert r.status_code == 308
         assert r.headers["location"].startswith("https://testserver/")
+
+
+def test_session_cookie_is_browser_session_only(client):
+    token = csrf(client)
+    r = client.post("/api/login", json={"password": PASSWORD}, headers={"X-CSRF-Token": token})
+    cookie = r.headers["set-cookie"].lower()
+    assert "max-age" not in cookie and "expires" not in cookie
+
+
+def test_login_expires_server_side(club, monkeypatch):
+    import time as _time
+
+    app = create_app(make_settings(), club=club)
+    with TestClient(app) as c:
+        login(c)
+        assert c.get("/api/config").status_code == 200
+        real = _time.time
+        monkeypatch.setattr(_time, "time", lambda: real() + 3 * 3600)
+        assert c.get("/api/config").status_code == 401

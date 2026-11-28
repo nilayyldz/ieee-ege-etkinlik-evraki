@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 import re
+import time
 import traceback
 from datetime import datetime
 from pathlib import Path
@@ -123,7 +124,7 @@ def create_app(
         SessionMiddleware,
         secret_key=settings.secret_key,
         session_cookie="__Host-sess" if https_only else "sess",
-        max_age=settings.session_max_age,
+        max_age=None,  # tarayıcı oturumu çerezi: tarayıcı kapanınca silinir
         same_site="strict",
         https_only=https_only,
     )
@@ -222,7 +223,7 @@ def create_app(
             raise HTTPException(status_code=401, detail="Şifre hatalı.")
         csrf = request.session.get("csrf")
         request.session.clear()  # session fixation'a karşı
-        request.session.update({"auth": True, "csrf": csrf})
+        request.session.update({"auth_at": int(time.time()), "csrf": csrf})
         return {"ok": True}
 
     @app.post("/api/logout")
