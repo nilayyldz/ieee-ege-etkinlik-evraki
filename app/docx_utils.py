@@ -10,7 +10,7 @@ from docx import Document
 from docx.document import Document as DocxDocument
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
-from docx.shared import RGBColor
+from docx.shared import Pt, RGBColor
 from docx.table import Table, _Cell, _Row
 from docx.text.paragraph import Paragraph
 
@@ -78,6 +78,30 @@ def set_paragraph_text(p: Paragraph, text: str) -> None:
         if existing is not None:
             run._r.remove(existing)
         run._r.insert(0, new_rpr)
+
+
+def style_runs(paragraphs, *, font: str, size_pt: float, bold: bool) -> None:
+    """Give every run in ``paragraphs`` the same font, size and weight."""
+    for p in paragraphs:
+        for r in p.runs:
+            r.font.name = font
+            rpr = r._r.get_or_add_rPr()
+            fonts = rpr.find(qn("w:rFonts"))
+            for attr in ("w:eastAsia", "w:cs"):
+                fonts.set(qn(attr), font)
+            for attr in ("w:asciiTheme", "w:hAnsiTheme", "w:eastAsiaTheme", "w:cstheme"):
+                fonts.attrib.pop(qn(attr), None)
+            r.font.size = Pt(size_pt)
+            r.font.bold = bold
+
+
+def center_vertically(c: _Cell) -> None:
+    tcpr = c._tc.get_or_add_tcPr()
+    v = tcpr.find(qn("w:vAlign"))
+    if v is None:
+        v = OxmlElement("w:vAlign")
+        tcpr.append(v)
+    v.set(qn("w:val"), "center")
 
 
 def set_cell_text(c: _Cell, text: str, paragraph: int = 0) -> None:

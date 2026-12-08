@@ -64,10 +64,34 @@ def test_single_day_event_end_defaults_to_start(club):
     assert cell_text(doc.tables[1], 4, 4) == "15.12.2026 – 17:00"
 
 
+def test_filled_values_share_one_style(club):
+    """All filled-in values look the same: one font, one size, not bold."""
+    _, doc = build(club, konusmacilar=[{"unvan_ad": "Dr. A B", "gorev_kurum": "Kurum"}])
+    cells = [
+        (1, 0, 2),
+        (1, 1, 1),
+        (1, 2, 1),
+        (1, 3, 1),
+        (1, 4, 2),
+        (1, 4, 4),
+        (1, 5, 1),
+        (3, 0, 1),
+        (3, 1, 1),
+    ]
+    styles = set()
+    for ti, r, c in cells:
+        for p in cell_obj(doc.tables[ti], r, c).paragraphs:
+            styles |= {(run.font.name, run.font.size.pt, bool(run.font.bold)) for run in p.runs}
+    amac = cell_obj(doc.tables[2], 1, 0).paragraphs[0].runs[0]
+    styles.add((amac.font.name, amac.font.size.pt, bool(amac.font.bold)))
+    assert styles == {("Tahoma", 9.0, False)}
+
+
 def test_formatting_preserved(club):
+    """Template labels and the signature block keep their original formatting."""
     template = open_docx(INFO_TEMPLATE)
     _, doc = build(club)
-    for ti, r, c in [(1, 4, 2), (1, 2, 1), (2, 1, 0), (4, 0, 1)]:
+    for ti, r, c in [(1, 4, 1), (1, 2, 0), (1, 0, 0), (4, 0, 1)]:
         before = cell_obj(template.tables[ti], r, c)
         after = cell_obj(doc.tables[ti], r, c)
         for pb, pa in zip(before.paragraphs, after.paragraphs, strict=True):
@@ -115,7 +139,7 @@ def test_speakers(club, count):
         assert cell_text(t, 1, 1) == ""
         assert "1’den" not in note
     else:
-        assert cell_text(t, 0, 1) == "Unvanı Adı Soyadı: Prof. Dr. Konuşmacı 0"
+        assert cell_text(t, 0, 1) == "Unvanı Adı Soyadı:\nProf. Dr. Konuşmacı 0"
         assert "k0@example.com" in cell_text(t, 0, 2)
         assert cell_text(t, 1, 1) == "Kurum 0"
     if count == 3:

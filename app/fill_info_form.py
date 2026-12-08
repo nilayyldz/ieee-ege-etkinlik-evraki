@@ -27,6 +27,10 @@ NAME_RE = re.compile(r"…{5,}")
 PHONE_PLACEHOLDER = "0532.5323200"
 MANAGER_PLACEHOLDER = "Topluluk Yöneticisi"
 BLANK = "……………………………"
+# Doldurulan tüm değerler aynı görünür: tek font, tek boyut, normal kalınlık.
+VALUE_FONT = "Tahoma"
+VALUE_SIZE = 9
+T1_VALUE_CELLS = [(0, 2), (0, 3), (0, 4), (1, 1), (2, 1), (3, 1), (4, 2), (4, 4), (5, 1)]
 
 
 def default_purpose(event: EventForm, club: ClubConfig) -> str:
@@ -72,11 +76,20 @@ def _fill_details(doc: DocxDocument, event: EventForm) -> None:
     du.set_cell_text(du.cell(t, 4, 4), when(event.end_date, event.bitis_saati))
     if event.ulasim_konaklama:
         du.set_cell_text(du.cell(t, 5, 1), event.ulasim_konaklama)
+    for r, c in T1_VALUE_CELLS:
+        cell = du.cell(t, r, c)
+        _value_style(cell.paragraphs)
+        du.center_vertically(cell)
+
+
+def _value_style(paragraphs) -> None:
+    du.style_runs(paragraphs, font=VALUE_FONT, size_pt=VALUE_SIZE, bold=False)
 
 
 def _fill_purpose(doc: DocxDocument, event: EventForm, club: ClubConfig) -> None:
     c = du.cell(doc.tables[2], 1, 0)
     du.set_paragraph_text(c.paragraphs[0], event.amac or default_purpose(event, club))
+    _value_style(c.paragraphs[:1])
 
 
 def _speaker_line(s: Speaker) -> str:
@@ -91,9 +104,11 @@ def _fill_speakers(doc: DocxDocument, speakers: list[Speaker]) -> None:
         du.set_paragraph_text(note, "")
         return
     first = speakers[0]
-    du.set_cell_text(du.cell(t, 0, 1), f"Unvanı Adı Soyadı: {first.unvan_ad}")
-    du.set_cell_text(du.cell(t, 0, 2), f"GSM No, E-posta Adresi: {first.iletisim}")
+    du.set_cell_text(du.cell(t, 0, 1), f"Unvanı Adı Soyadı:\n{first.unvan_ad}")
+    du.set_cell_text(du.cell(t, 0, 2), f"GSM No, E-posta Adresi:\n{first.iletisim}")
     du.set_cell_text(du.cell(t, 1, 1), first.gorev_kurum)
+    for r, c in ((0, 1), (0, 2), (1, 1)):
+        _value_style(du.cell(t, r, c).paragraphs)
     # Özgeçmiş yalnızca Ege Üniversitesi dışından gelen konuşmacılar için gerekir.
     external = sum(1 for s in speakers if s.needs_cv)
     parts = []
@@ -105,6 +120,7 @@ def _fill_speakers(doc: DocxDocument, speakers: list[Speaker]) -> None:
         others = "; ".join(f"{i}) {_speaker_line(s)}" for i, s in enumerate(speakers[1:], 2))
         parts.append(f"Diğer katılımcılar: {others}")
     du.set_paragraph_text(note, " ".join(parts))
+    _value_style([note])
 
 
 def _fill_signatures(
@@ -136,16 +152,17 @@ def supervisor_paragraphs(sup: Supervisor) -> list:
     def val(v: str) -> str:
         return v if v else BLANK
 
+    def para(parts, after=60):
+        return du.make_paragraph(
+            parts, font=VALUE_FONT, size_half_pt=VALUE_SIZE * 2, space_after_twips=after
+        )
+
     return [
-        du.make_paragraph([("Gözetmenlik görevini üstleneceğim, uygundur.", True)],
-                          space_after_twips=60),
-        du.make_paragraph([("Gözetmen Ad Soyad: ", True), (val(sup.ad_soyad), False)],
-                          space_after_twips=60),
-        du.make_paragraph([("Telefon No.: ", True), (val(sup.telefon), False)],
-                          space_after_twips=60),
-        du.make_paragraph([("TC Kimlik No.: ", True), (val(sup.tc), False)],
-                          space_after_twips=60),
-        du.make_paragraph([("İmza:", True)]),
+        para([("Gözetmenlik görevini üstleneceğim, uygundur.", True)]),
+        para([("Gözetmen Ad Soyad: ", True), (val(sup.ad_soyad), False)]),
+        para([("Telefon No.: ", True), (val(sup.telefon), False)]),
+        para([("TC Kimlik No.: ", True), (val(sup.tc), False)]),
+        para([("İmza:", True)], after=0),
     ]
 
 
