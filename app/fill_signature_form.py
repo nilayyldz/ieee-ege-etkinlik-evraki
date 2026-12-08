@@ -26,6 +26,7 @@ from app.text_tr import format_date, format_time
 
 DATE_PLACEHOLDER = "..../…./202.."
 MIN_ROWS = 30
+NAME_COL = 3  # ADI SOYADI
 COLS = ("ogrenci_no", "tc", "ad_soyad", "bolum", "telefon")
 DATA_FONT_NAME = "Times New Roman"
 DATA_FONT_SIZE = 9
@@ -79,7 +80,23 @@ def _merge_participant_tables(doc: DocxDocument) -> Table:
     return t1
 
 
+def _drop_signature_column(t: Table) -> None:
+    """Remove the last (İMZA) column; its width goes to ADI SOYADI so the table stays full width."""
+    grid = t._tbl.tblGrid
+    cols = grid.findall(qn("w:gridCol"))
+    extra = int(cols[-1].get(qn("w:w")))
+    grid.remove(cols[-1])
+    cols[NAME_COL].set(qn("w:w"), str(int(cols[NAME_COL].get(qn("w:w"))) + extra))
+    for row in t.rows:
+        tcs = row._tr.tc_lst
+        row._tr.remove(tcs[-1])
+        tcw = tcs[NAME_COL].tcPr.find(qn("w:tcW"))
+        if tcw is not None:
+            tcw.set(qn("w:w"), str(int(tcw.get(qn("w:w"))) + extra))
+
+
 def _fill_table(t: Table, participants: list[Participant]) -> None:
+    _drop_signature_column(t)
     header, template_row = t.rows[0], t.rows[1]
     _set_row_flag(header._tr, "tblHeader")  # sütun başlıkları her sayfada tekrarlanır
     pristine = copy.deepcopy(template_row._tr)

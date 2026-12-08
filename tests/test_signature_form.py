@@ -80,13 +80,14 @@ def test_no_csv_headers_kept(club):
     t = participant_tables(doc)[0]
     assert cell_text(t, 0, 0) == "SIRA"
     assert cell_text(t, 0, 3) == "ADI SOYADI"
-    assert cell_text(t, 0, 6) == "İMZA"
+    assert len(t.rows[0]._tr.tc_lst) == 6
+    assert cell_text(t, 0, 5) == "Telefon"  # İMZA sütunu kaldırıldı
 
 
 def test_formatting_of_headers_preserved(club):
     template = open_docx(SIGN_TEMPLATE)
     _, doc = build(club, 5)
-    for c in range(7):
+    for c in range(6):  # İMZA (7.) sütunu artık yok
         rb = cell_obj(template.tables[1], 0, c).paragraphs[0].runs[0]
         ra = cell_obj(doc.tables[1], 0, c).paragraphs[0].runs[0]
         assert (ra.font.bold, ra.font.size, ra.font.name) == (
@@ -112,8 +113,19 @@ def test_all_data_cells_same_style(club):
     assert styles == {("Times New Roman", 9.0, False)}
 
 
-def test_signature_column_left_blank(club):
+def test_signature_column_removed_and_width_kept(club):
+    from docx.oxml.ns import qn as _qn
+
+    template = open_docx(SIGN_TEMPLATE)
     _, doc = build(club, 3)
     t = participant_tables(doc)[0]
-    for r in range(1, 4):
-        assert cell_text(t, r, 6) == ""
+
+    def grid(tbl):
+        return [int(c.get(_qn("w:w"))) for c in tbl._tbl.tblGrid.findall(_qn("w:gridCol"))]
+
+    before, after = grid(template.tables[1]), grid(t)
+    assert len(after) == len(before) - 1
+    assert sum(after) == sum(before)  # tablo genişliği aynı
+    assert after[3] == before[3] + before[-1]  # İMZA genişliği ADI SOYADI'na eklendi
+    assert all(len(row._tr.tc_lst) == 6 for row in t.rows)
+    assert "İMZA" not in " ".join(cell_text(t, 0, c) for c in range(6))
