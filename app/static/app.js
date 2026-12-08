@@ -196,6 +196,7 @@
       try {
         const res = await api("POST", "/api/purpose", { etkinlik_adi: adi, yer });
         if (!state.amacTouched) $("#amac").value = (await res.json()).amac || "";
+        schedulePreview();
       } catch (_) { /* otomatik metin kritik değil */ }
     }, 400);
   }
@@ -345,11 +346,130 @@
     $("#sec-katilimci").scrollIntoView({ behavior: "smooth" });
   }
 
+  // ---------------------------------------------------------------- canlı önizleme
+  // Belge tarayıcıda yaklaşık olarak çizilir; hiçbir veri sunucuya gönderilmez.
+  const TR_UPPER = { i: "İ", ı: "I" };
+  const TR_LOWER = { I: "ı", İ: "i" };
+  const trUpper = (s) => s.replace(/[iı]/g, (c) => TR_UPPER[c]).toUpperCase();
+  const trLower = (s) => s.replace(/[Iİ]/g, (c) => TR_LOWER[c]).toLowerCase();
+  const trTitle = (s) => trLower(s).split(/\s+/).filter(Boolean)
+    .map((w, i) => (i > 0 && ["ve", "ile", "veya"].includes(w) ? w : trUpper(w[0]) + w.slice(1))).join(" ");
+  const fmtDate = (v) => (v ? v.split("-").reverse().join(".") : "");
+  const DOTS = "……………………";
+
+  let previewTimer;
+  function schedulePreview() {
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(renderPreview, 120);
+  }
+
+  function pvRow(cells) {
+    const tr = el("tr");
+    cells.forEach(([text, cls, span]) => {
+      const td = el("td", text || "", cls || "");
+      if (!text && cls !== "pv-label") td.classList.add("pv-empty");
+      if (span) td.colSpan = span;
+      tr.appendChild(td);
+    });
+    return tr;
+  }
+
+  function renderPreview() {
+    if (!state.cfg || $("#live-preview").hidden) return;
+    const cfg = state.cfg;
+    const f = (n) => fieldValue(n).trim();
+    const paper = $("#paper");
+    paper.replaceChildren();
+
+    const title = el("div", undefined, "pv-title");
+    title.append(el("div", "EGE ÜNİVERSİTESİ SAĞLIK KÜLTÜR VE SPOR DAİRE BAŞKANLIĞI"),
+      el("div", `${cfg.topluluk_adi} ETKİNLİK BİLGİLENDİRME FORMU`));
+    paper.appendChild(title);
+
+    const when = (d, t) => [fmtDate(d), t].filter(Boolean).join(" – ");
+    const adi = f("etkinlik_adi");
+    const tur = f("etkinlik_turu");
+    const t1 = el("table");
+    t1.append(
+      pvRow([["ETKİNLİĞİN GERÇEKLEŞTİĞİ İL/İLÇE", "pv-label"], [trUpper(f("il") || "İzmir")],
+        [f("ilce") ? `İLÇE: ${trUpper(f("ilce"))}` : "İLÇE:"],
+        [fieldValue("kampus") === "disi" ? "KAMPÜS DIŞI ETKİNLİK" : "KAMPÜS İÇİ ETKİNLİK"]]),
+      pvRow([["ETKİNLİK ADI (ve TÜRÜ)", "pv-label"], [adi ? `''${adi}''${tur ? ` (${tur})` : ""}` : "", "", 3]]),
+      pvRow([["ETKİNLİK YERİ", "pv-label"], [f("yer"), "", 3]]),
+      pvRow([["AFİŞ", "pv-label"], [fieldValue("afis") === "1" ? "Var (Afiş resmi yazı ekindedir.)" : "Yok", "", 3]]),
+      pvRow([["BAŞLAMA / BİTİŞ", "pv-label"], [when(f("baslama_tarihi"), f("baslama_saati"))],
+        ["BİTİŞ", "pv-label"], [when(f("bitis_tarihi") || f("baslama_tarihi"), f("bitis_saati"))]]),
+      pvRow([["ULAŞIM VE KONAKLAMA BİLGİSİ", "pv-label"], [f("ulasim_konaklama"), "", 3]]),
+    );
+    paper.appendChild(t1);
+
+    const amac = el("div", undefined, "pv-box");
+    amac.appendChild(el("p", "ETKİNLİĞİN AMACI/ İÇERİĞİ", "pv-fixed"));
+    const amacText = f("amac");
+    amac.appendChild(el("p", amacText || "Etkinlik adı ve yeri girilince amaç metni burada görünür.", amacText ? "" : "pv-placeholder"));
+    amac.appendChild(el("p", "Yukarıda bilgileri verilen etkinlikle ilgili gerekli izinlerin verilmesi hususunu arz ederim.", "pv-fixed"));
+    paper.appendChild(amac);
+
+    const sp = $$("#speakers .speaker").map((row) => ({
+      ad: $("[data-k=unvan_ad]", row).value.trim(),
+      kurum: $("[data-k=gorev_kurum]", row).value.trim(),
+      iletisim: $("[data-k=iletisim]", row).value.trim(),
+    })).filter((s) => s.ad || s.kurum || s.iletisim);
+    const t3 = el("table");
+    t3.append(
+      pvRow([["(VARSA) ETKİNLİK KATILIMCISI", "pv-label"],
+        [sp[0] ? `Unvanı Adı Soyadı: ${sp[0].ad}` : "Unvanı Adı Soyadı"],
+        [sp[0] ? `GSM / E-posta: ${sp[0].iletisim}` : "GSM No, E-posta adresi"]]),
+      pvRow([["Görevi, Kurumu, Birimi", "pv-label"], [sp[0] ? sp[0].kurum : "", "", 2]]),
+    );
+    if (sp.length > 1) {
+      t3.appendChild(pvRow([[`Diğer katılımcılar: ${sp.slice(1).map((s, i) => `${i + 2}) ${[s.ad, s.kurum].filter(Boolean).join(" – ")}`).join("; ")}`, "", 3]]));
+    }
+    paper.appendChild(t3);
+
+    const date = fmtDate(f("dilekce_tarihi"));
+    const ykVal = fieldValue("yk_index");
+    const yk = ykVal === "" ? null : cfg.yonetim_kurulu[Number(ykVal)];
+    const sign = el("table", undefined, "pv-sign");
+    const left = el("td");
+    left.append(el("div", "UYGUNDUR"), el("div", date), el("div", cfg.danisman_ad || DOTS),
+      el("small", "Topluluk Danışmanı"));
+    const right = el("td");
+    right.append(el("div", " "), el("div", date), el("div", yk ? yk.ad : DOTS),
+      el("small", yk ? trTitle(yk.gorev) : "Topluluk Yöneticisi"));
+    const tr = el("tr");
+    tr.append(left, right);
+    sign.appendChild(tr);
+    paper.appendChild(sign);
+
+    if ($("#gozetmen_var").checked) {
+      const sup = el("div", undefined, "pv-sup");
+      const line = (label, value) => {
+        const p = el("p");
+        p.append(el("strong", label), document.createTextNode(` ${value || DOTS}`));
+        return p;
+      };
+      sup.append(
+        el("p", "Gözetmenlik görevini üstleneceğim, uygundur.", "pv-fixed"),
+        line("Gözetmen Ad Soyad:", $("#g_ad").value.trim()),
+        line("Telefon No.:", $("#g_tel").value.trim() ? "(belgede yer alır)" : ""),
+        line("TC Kimlik No.:", $("#g_tc").value.trim() ? "(belgede yer alır)" : ""),
+        line("İmza:", " "),
+      );
+      paper.appendChild(sup);
+    }
+  }
+
   // ---------------------------------------------------------------- görünümler
   const VIEWS = ["#login-view", "#register-view", "#admin-view", "#event-form"];
 
   function showView(id) {
     VIEWS.forEach((v) => { $(v).hidden = v !== id; });
+    const withPreview = id === "#event-form";
+    $("main").classList.toggle("with-preview", withPreview);
+    $("#live-preview").hidden = !withPreview;
+    $("#live-preview").classList.remove("open");
+    if (withPreview) schedulePreview();
     $("#mobile-bar").hidden = id !== "#event-form";
     $("#admin-btn").hidden = !(state.loggedIn && state.adminEnabled && id === "#event-form");
     $("#logout").hidden = !(state.loggedIn && state.authRequired);
@@ -405,13 +525,17 @@
     state.loggedIn = true;
     state.authRequired = authRequired;
     state.adminEnabled = cfg.admin_enabled;
+    state.cfg = cfg;
     $("#club-name").textContent = cfg.topluluk_adi;
     const sel = $("#yk_index");
-    const previous = sel.value;
+    // İlk açılışta ilk YK üyesi seçili gelir; yeniden yüklemede (ör. yönetim panelinden
+    // dönünce) kullanıcının seçimi korunur.
+    const previous = sel.options.length ? sel.value : null;
     sel.replaceChildren();
     cfg.yonetim_kurulu.forEach((m) => sel.appendChild(new Option(`${m.ad} — ${m.gorev}`, String(m.index))));
     sel.appendChild(new Option("— Boş bırak (elle doldurulacak) —", ""));
-    if ([...sel.options].some((o) => o.value === previous)) sel.value = previous;
+    if (previous !== null && [...sel.options].some((o) => o.value === previous)) sel.value = previous;
+    else sel.selectedIndex = 0;
     if (!$("#dilekce_tarihi").value) $("#dilekce_tarihi").value = cfg.today;
     state.pdf = cfg.pdf_available;
     $$('[data-output$="_pdf"]').forEach((b) => {
@@ -645,6 +769,11 @@
       $("#amac-reset").hidden = !state.amacTouched;
       if (!state.amacTouched) schedulePurpose();
     });
+    $("#event-form").addEventListener("input", schedulePreview);
+    $("#event-form").addEventListener("change", schedulePreview);
+    $("#event-form").addEventListener("click", (e) => { if (e.target.closest(".remove, #add-speaker")) schedulePreview(); });
+    $("#preview-open").addEventListener("click", () => { $("#live-preview").classList.add("open"); $("#live-preview").scrollTop = 0; renderPreview(); });
+    $("#preview-close").addEventListener("click", () => $("#live-preview").classList.remove("open"));
     $("#amac-reset").addEventListener("click", () => {
       state.amacTouched = false;
       $("#amac-reset").hidden = true;

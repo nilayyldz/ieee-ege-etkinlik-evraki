@@ -333,6 +333,7 @@
           </div>
         </div>
         <p class="hint" id="pdf-hint"></p>
+        <button type="button" class="btn block preview-open" id="preview-open">Belgeyi önizle</button>
         <div class="dl-more">
           <p class="dl-sub">Formları ayrı ayrı indir</p>
           <div class="dl-grid">
@@ -354,6 +355,17 @@
         </div>
       </section>
     </form>
+
+    <!-- Canlı önizleme (yalnızca tarayıcıda hesaplanır; sunucuya gönderilmez) -->
+    <aside id="live-preview" class="preview-pane" aria-label="Dilekçe önizlemesi" hidden>
+      <div class="preview-head">
+        <strong>Canlı önizleme</strong>
+        <span class="hint">Bilgilendirme formu · yaklaşık görünüm</span>
+        <button type="button" class="btn small ghost preview-close" id="preview-close">Kapat</button>
+      </div>
+      <div class="paper" id="paper"></div>
+      <p class="hint center">Telefon numaraları ve katılım listesi yalnızca indirilen belgede yer alır.</p>
+    </aside>
   </main>
 
   <!-- Mobil: alttaki kısayol çubuğu -->

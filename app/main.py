@@ -453,6 +453,8 @@ def create_app(
         row = store.community(cid=cid)
         return {
             "topluluk_adi": club.title_name,
+            "topluluk_adi_metin": club.topluluk_adi_metin,
+            "danisman_ad": club.danisman.unvan_ad,  # önizleme için (telefon gönderilmez)
             "yonetim_kurulu": [
                 {"index": i, "ad": m.ad, "gorev": m.gorev}
                 for i, m in enumerate(club.yonetim_kurulu)
