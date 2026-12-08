@@ -425,19 +425,22 @@
       ad: $("[data-k=unvan_ad]", row).value.trim(),
       kurum: $("[data-k=gorev_kurum]", row).value.trim(),
       iletisim: $("[data-k=iletisim]", row).value.trim(),
+      ege: $(".ege", row).checked,
     })).filter((s) => s.ad || s.kurum || s.iletisim);
+    const joined = (vals) => (vals.length === 1 ? vals[0] : vals.map((v, i) => `${i + 1}) ${v || "—"}`).join("; "));
+    const external = sp.filter((s) => !s.ege).length;
     const t3 = el("table");
     t3.append(
       pvRow([["(VARSA) ETKİNLİK KATILIMCISI", "pv-label"],
-        [sp[0] ? `Unvanı Adı Soyadı: ${sp[0].ad}` : "Unvanı Adı Soyadı"],
-        [sp[0] ? `GSM / E-posta: ${sp[0].iletisim}` : "GSM No, E-posta adresi"]]),
-      pvRow([["Görevi, Kurumu, Birimi", "pv-label"], [sp[0] ? sp[0].kurum : "", "", 2]]),
+        [sp.length ? `Unvanı Adı Soyadı: ${joined(sp.map((s) => s.ad))}` : "Unvanı Adı Soyadı"],
+        [sp.length ? `GSM / E-posta: ${joined(sp.map((s) => s.iletisim))}` : "GSM No, E-posta adresi"]]),
+      pvRow([["Görevi, Kurumu, Birimi", "pv-label"], [sp.length ? joined(sp.map((s) => s.kurum)) : "", "", 2]]),
     );
     const bottom = el("td");
     bottom.colSpan = 3;
-    bottom.appendChild(el("p", "Tüm Katılımcıların Cvsinin eklenmesi zorunludur.", "pv-fixed"));
-    if (sp.length > 1) {
-      bottom.appendChild(el("p", `Diğer katılımcılar: ${sp.slice(1).map((s, i) => `${i + 2}) ${[s.ad, s.kurum].filter(Boolean).join(" – ")}`).join("; ")}`));
+    if (external) {
+      bottom.appendChild(el("p", "Tüm Katılımcıların Cvsinin eklenmesi zorunludur.", "pv-fixed"));
+      bottom.appendChild(el("p", external === 1 ? "Özgeçmişi ektedir." : "Özgeçmişleri ektedir."));
     }
     if ($("#gozetmen_var").checked) {
       const line = (label, value) => {

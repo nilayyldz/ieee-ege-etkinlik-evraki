@@ -138,13 +138,18 @@ def test_speakers(club, count):
     if count == 0:
         assert cell_text(t, 1, 1) == ""
         assert "1’den" not in note
-    else:
+    elif count == 1:  # tek konuşmacı: numarasız
         assert cell_text(t, 0, 1) == "Unvanı Adı Soyadı:\nProf. Dr. Konuşmacı 0"
         assert "k0@example.com" in cell_text(t, 0, 2)
         assert cell_text(t, 1, 1) == "Kurum 0"
-    if count == 3:
-        assert "2) Prof. Dr. Konuşmacı 1 – Kurum 1 – k1@example.com" in note
-        assert "3) Prof. Dr. Konuşmacı 2" in note
+    if count == 3:  # hepsi ilgili hücrelerde numaralı ve yan yana
+        names = cell_text(t, 0, 1)
+        assert (
+            "1) Prof. Dr. Konuşmacı 0; 2) Prof. Dr. Konuşmacı 1; 3) Prof. Dr. Konuşmacı 2" in names
+        )
+        assert "2) k1@example.com" in cell_text(t, 0, 2)
+        assert cell_text(t, 1, 1) == "1) Kurum 0; 2) Kurum 1; 3) Kurum 2"
+        assert "Diğer katılımcılar" not in note
 
 
 def test_signature_block_every_member(club):
@@ -245,7 +250,8 @@ def test_cv_note_only_for_external_speakers(club):
     assert cell_obj(doc.tables[3], 2, 0).paragraphs[2].text == ""
     _, doc = build(club, konusmacilar=[internal, external])
     note = cell_text(doc.tables[3], 2, 0)
-    assert "Özgeçmişi ektedir." in note and "2) Dr. Dış Konuşmacı" in note
+    assert "Özgeçmişi ektedir." in note and "zorunludur" in note
+    assert "2) Dr. Dış Konuşmacı" in cell_text(doc.tables[3], 0, 1)
     _, doc = build(club, konusmacilar=[external, external])
     assert "Özgeçmişleri ektedir." in cell_text(doc.tables[3], 2, 0)
 
@@ -274,3 +280,17 @@ def test_board_member_left_blank(club):
     assert "………………………" in right and "Topluluk Yöneticisi" in right
     assert "0532.5323200" not in right
     assert not any(m.ad in right for m in club.yonetim_kurulu)
+
+
+@pytest.mark.parametrize(
+    ("speakers", "shown"),
+    [
+        ([], False),
+        ([{"unvan_ad": "Doç. Dr. İç", "ege_mensubu": True}], False),
+        ([{"unvan_ad": "Dr. Dış"}], True),
+    ],
+)
+def test_cv_rule_only_when_a_cv_is_needed(club, speakers, shown):
+    _, doc = build(club, konusmacilar=speakers)
+    text = cell_text(doc.tables[3], 2, 0)
+    assert ("Tüm Katılımcıların Cvsinin eklenmesi zorunludur." in text) is shown

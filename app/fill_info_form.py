@@ -92,34 +92,35 @@ def _fill_purpose(doc: DocxDocument, event: EventForm, club: ClubConfig) -> None
     _value_style(c.paragraphs[:1])
 
 
-def _speaker_line(s: Speaker) -> str:
-    return " – ".join(x for x in (s.unvan_ad, s.gorev_kurum, s.iletisim) if x)
+def _joined(values: list[str]) -> str:
+    """Tek konuşmacıda değerin kendisi; birden fazlasında numaralı ve yan yana."""
+    if len(values) == 1:
+        return values[0]
+    return "; ".join(f"{i}) {v or '—'}" for i, v in enumerate(values, 1))
 
 
 def _fill_speakers(doc: DocxDocument, speakers: list[Speaker]) -> None:
     t = doc.tables[3]
-    note = du.cell(t, 2, 0).paragraphs[2]
+    bottom = du.cell(t, 2, 0).paragraphs
+    cv_rule, note = bottom[0], bottom[2]  # "Tüm Katılımcıların Cvsinin..." ve not satırı
+    # Özgeçmiş yalnızca Ege Üniversitesi dışından gelen konuşmacılar için gerekir;
+    # gerekmiyorsa şablondaki "CV zorunludur" notu da yazılmaz.
+    external = sum(1 for s in speakers if s.needs_cv)
+    if not external:
+        du.set_paragraph_text(cv_rule, "")
     if not speakers:
         du.set_cell_text(du.cell(t, 1, 1), "")
         du.set_paragraph_text(note, "")
         return
-    first = speakers[0]
-    du.set_cell_text(du.cell(t, 0, 1), f"Unvanı Adı Soyadı:\n{first.unvan_ad}")
-    du.set_cell_text(du.cell(t, 0, 2), f"GSM No, E-posta Adresi:\n{first.iletisim}")
-    du.set_cell_text(du.cell(t, 1, 1), first.gorev_kurum)
+    names = _joined([s.unvan_ad for s in speakers])
+    contacts = _joined([s.iletisim for s in speakers])
+    du.set_cell_text(du.cell(t, 0, 1), f"Unvanı Adı Soyadı:\n{names}")
+    du.set_cell_text(du.cell(t, 0, 2), f"GSM No, E-posta Adresi:\n{contacts}")
+    du.set_cell_text(du.cell(t, 1, 1), _joined([s.gorev_kurum for s in speakers]))
     for r, c in ((0, 1), (0, 2), (1, 1)):
         _value_style(du.cell(t, r, c).paragraphs)
-    # Özgeçmiş yalnızca Ege Üniversitesi dışından gelen konuşmacılar için gerekir.
-    external = sum(1 for s in speakers if s.needs_cv)
-    parts = []
-    if external == 1:
-        parts.append("Özgeçmişi ektedir.")
-    elif external > 1:
-        parts.append("Özgeçmişleri ektedir.")
-    if len(speakers) > 1:
-        others = "; ".join(f"{i}) {_speaker_line(s)}" for i, s in enumerate(speakers[1:], 2))
-        parts.append(f"Diğer katılımcılar: {others}")
-    du.set_paragraph_text(note, " ".join(parts))
+    text = {0: "", 1: "Özgeçmişi ektedir."}.get(external, "Özgeçmişleri ektedir.")
+    du.set_paragraph_text(note, text)
     _value_style([note])
 
 
