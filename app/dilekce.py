@@ -163,7 +163,7 @@ def _append_pdf(writer: PdfWriter, data: bytes) -> None:
 
 
 def dilekce_pdf(merged_docx: bytes, speakers, poster=None) -> bytes:
-    """Merged forms as PDF, then the event poster (if any), then speaker CVs in order."""
+    """Merged forms as PDF, then speaker CVs in order, then the event poster (last)."""
     poster_file = decode_poster(poster) if poster is not None else None
     cvs: list[tuple[bytes, str]] = []
     total = 0
@@ -184,9 +184,6 @@ def dilekce_pdf(merged_docx: bytes, speakers, poster=None) -> bytes:
 
     writer = PdfWriter()
     _append_pdf(writer, pdfs["dilekce"])
-    if poster_file is not None:
-        data, ext = poster_file
-        _append_pdf(writer, data if ext == "pdf" else image_to_pdf(data))
     for i, (data, ext) in enumerate(cvs):
         if ext == "pdf":
             _append_pdf(writer, data)
@@ -194,6 +191,9 @@ def dilekce_pdf(merged_docx: bytes, speakers, poster=None) -> bytes:
             _append_pdf(writer, pdfs[f"cv{i}"])
         else:
             _append_pdf(writer, image_to_pdf(data))
+    if poster_file is not None:  # afiş son ek
+        data, ext = poster_file
+        _append_pdf(writer, data if ext == "pdf" else image_to_pdf(data))
     buf = io.BytesIO()
     writer.write(buf)
     return buf.getvalue()

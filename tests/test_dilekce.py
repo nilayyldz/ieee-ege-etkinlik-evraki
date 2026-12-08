@@ -187,13 +187,14 @@ def poster(data: bytes):
     return PosterFile.model_construct(filename="afis", content_b64=base64.b64encode(data).decode())
 
 
-def test_poster_comes_right_after_the_forms(monkeypatch):
+def test_poster_is_the_last_attachment(monkeypatch):
     monkeypatch.setattr(dilekce, "docx_to_pdf", lambda docs: {k: blank_pdf(2) for k in docs})
     speakers = [Speaker(unvan_ad="A", cv=att(blank_pdf(3)))]
     out = PdfReader(io.BytesIO(dilekce_pdf(INFO_TEMPLATE, speakers, poster(png_bytes((600, 900))))))
-    assert len(out.pages) == 2 + 1 + 3  # formlar + afiş + özgeçmiş
-    # 3. sayfa afiş: A4'e yerleştirilmiş görsel (boş PDF sayfalarından farklı olarak resim içerir)
-    assert "/XObject" in out.pages[2]["/Resources"]
+    assert len(out.pages) == 2 + 3 + 1  # formlar + özgeçmiş + afiş
+    # Son sayfa afiş: A4'e yerleştirilmiş görsel (boş PDF sayfalarından farklı olarak resim içerir)
+    assert "/XObject" in out.pages[-1]["/Resources"]
+    assert "/XObject" not in out.pages[2].get("/Resources", {})
 
 
 def test_poster_pdf_is_appended(monkeypatch):
