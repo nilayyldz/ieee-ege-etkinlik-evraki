@@ -939,7 +939,9 @@
     $("#event-form").addEventListener("input", schedulePreview);
     $("#event-form").addEventListener("change", schedulePreview);
     $("#event-form").addEventListener("click", (e) => { if (e.target.closest(".remove, #add-speaker")) schedulePreview(); });
-    $("#preview-open").addEventListener("click", () => { $("#live-preview").classList.add("open"); $("#live-preview").scrollTop = 0; renderLivePreview(); });
+    const openPreview = () => { $("#live-preview").classList.add("open"); $("#live-preview").scrollTop = 0; renderLivePreview(); };
+    $("#preview-open").addEventListener("click", openPreview);
+    $("#preview-open-bar").addEventListener("click", openPreview);
     $("#preview-close").addEventListener("click", () => $("#live-preview").classList.remove("open"));
     $("#amac-reset").addEventListener("click", () => {
       state.amacTouched = false;

@@ -266,6 +266,9 @@ th { color: var(--muted); font-weight: 600; background: var(--field); position: 
     border-top: 1px solid var(--line); backdrop-filter: blur(6px);
   }
   .mobile-bar[hidden] { display: none !important; }
+  .mobile-bar:not([hidden]) { display: flex; gap: 10px; }
+  .mobile-bar .btn { flex: 1 1 0; justify-content: center; text-align: center; }
+  .mobile-bar .btn.primary { flex-grow: 2; }
   .alert img { width: 44px; height: 44px; }
 }
 
