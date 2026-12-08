@@ -177,6 +177,7 @@
       node._cvFile = file;
       zone.classList.add("has-file");
       label.textContent = `✓ ${file.name} (${formatSize(file.size)})`;
+      schedulePreview();
     });
     setupDropzone(zone);
     $("#speakers").appendChild(node);
@@ -209,6 +210,7 @@
   // ---------------------------------------------------------------- CSV
   async function onCsvChange() {
     state.csv = null;
+    state.listRows = [];
     state.mapping = {};
     state.previewed = false;
     $("#mapping").hidden = true;
@@ -251,7 +253,9 @@
     $("#mapping").hidden = false;
   }
 
-  function renderPreview(data) {
+  function renderCsvPreview(data) {
+    state.listRows = state.csv ? data.rows : [];
+    schedulePreview();
     const tbody = $("#preview-rows");
     tbody.replaceChildren();
     data.rows.forEach((r) => {
@@ -259,8 +263,7 @@
       [r.sira, r.ogrenci_no, r.tc, r.ad_soyad, r.bolum, r.telefon].forEach((v) => tr.appendChild(el("td", String(v))));
       tbody.appendChild(tr);
     });
-    const blocks = Math.max(1, Math.ceil(data.count / 30));
-    let summary = `${data.count} katılımcı · katılım formu ${blocks} blok (her blok 30 kişi)`;
+    let summary = `${data.count} katılımcı · katılım formunda tek, kesintisiz tablo`;
     if (data.duplicates_removed) summary += ` · ${data.duplicates_removed} tekrar çıkarıldı`;
     $("#preview-summary").textContent = summary;
     $("#preview").hidden = !state.csv;
@@ -276,7 +279,7 @@
     });
     const data = await res.json();
     if (state.csv) renderMapping(data);
-    renderPreview(data);
+    renderCsvPreview(data);
     if (data.warnings.length) showAlert("warn", "Uyarılar", data.warnings);
     state.previewed = true;
   }
@@ -371,7 +374,7 @@
   let previewTimer;
   function schedulePreview() {
     clearTimeout(previewTimer);
-    previewTimer = setTimeout(renderPreview, 120);
+    previewTimer = setTimeout(renderLivePreview, 120);
   }
 
   function pvRow(cells) {
@@ -385,7 +388,7 @@
     return tr;
   }
 
-  function renderPreview() {
+  function renderLivePreview() {
     if (!state.cfg || $("#live-preview").hidden) return;
     const cfg = state.cfg;
     const f = (n) => fieldValue(n).trim();
@@ -478,6 +481,93 @@
     sign.appendChild(tr);
     paper.appendChild(sign);
 
+    renderExtraPages();
+  }
+
+  const PREVIEW_MAX_ROWS = 40;
+  const objectUrls = new WeakMap();
+
+  function fileUrl(file) {
+    if (!objectUrls.has(file)) objectUrls.set(file, URL.createObjectURL(file));
+    return objectUrls.get(file);
+  }
+
+  function placeAndTime() {
+    const f = (n) => fieldValue(n).trim();
+    const start = fmtDate(f("baslama_tarihi"));
+    const end = fmtDate(f("bitis_tarihi")) || start;
+    let when = start === end ? start : `${start} – ${end}`;
+    if (f("baslama_saati")) when += `, ${f("baslama_saati")}${f("bitis_saati") ? `–${f("bitis_saati")}` : ""}`;
+    return [f("yer"), when].filter(Boolean).join(" / ");
+  }
+
+  function renderListPage(paper) {
+    const cfg = state.cfg;
+    const head = el("div", undefined, "pv-list-head");
+    head.append(el("div", "T.C."), el("div", "EGE ÜNİVERSİTESİ"),
+      el("div", `${cfg.topluluk_adi} ETKİNLİK KATILIM FORMU`));
+    paper.appendChild(head);
+    const adi = fieldValue("etkinlik_adi").trim();
+    const tur = fieldValue("etkinlik_turu").trim();
+    const info = el("table");
+    info.append(
+      pvRow([["ETKİNLİK / FAALİYET / TOPLANTI ADI", "pv-label"], [adi ? `''${adi}''${tur ? ` (${tur})` : ""}` : ""]]),
+      pvRow([["ETKİNLİK / FAALİYET / TOPLANTI YERİ/SAATİ", "pv-label"], [placeAndTime()]]),
+    );
+    paper.append(info, el("div", "KATILIMCILAR", "pv-list-title"));
+    const rows = state.listRows || [];
+    const total = Math.max(30, rows.length);
+    const shown = Math.min(total, PREVIEW_MAX_ROWS);
+    const table = el("table", undefined, "pv-list");
+    table.appendChild(pvRow([["SIRA", "pv-label"], ["ÖĞRENCİ NO", "pv-label"], ["TC KİMLİK NO", "pv-label"],
+      ["ADI SOYADI", "pv-label"], ["FAKÜLTE/BÖLÜM", "pv-label"], ["Telefon", "pv-label"]]));
+    for (let i = 0; i < shown; i += 1) {
+      const r = rows[i];
+      table.appendChild(pvRow(r ? [[String(i + 1)], [r.ogrenci_no], [r.tc], [r.ad_soyad], [r.bolum], [r.telefon]]
+        : [[String(i + 1)], [""], [""], [""], [""], [""]]));
+    }
+    paper.appendChild(table);
+    if (total > shown) paper.appendChild(el("p", `… ve ${total - shown} satır daha (indirilen belgede tamamı yer alır)`, "pv-placeholder"));
+    paper.appendChild(el("p", "Katılımcı listesi Kampüs dışı etkinliklerde mutlaka doldurulacaktır. Veli muvafakatnamesi olmayan 18 yaş altı katılımcılar, etkinliğe katılamazlar.", "pv-note"));
+  }
+
+  function attachmentCard(title, file) {
+    const card = el("div", undefined, "pv-attach");
+    card.appendChild(el("div", title, "pv-attach-title"));
+    if (/^image\//.test(file.type)) {
+      const img = el("img");
+      img.src = fileUrl(file);
+      img.alt = title;
+      card.appendChild(img);
+    } else {
+      card.appendChild(el("div", `${/\.pdf$/i.test(file.name) ? "PDF" : "Word"} · ${file.name} (${formatSize(file.size)})`, "pv-attach-file"));
+    }
+    return card;
+  }
+
+  function renderAttachmentsPage(paper) {
+    const cards = [];
+    $$("#speakers .speaker").forEach((row, i) => {
+      if (row._cvFile && !$(".ege", row).checked) {
+        const name = $("[data-k=unvan_ad]", row).value.trim() || `${i + 1}. konuşmacı`;
+        cards.push(attachmentCard(`Özgeçmiş – ${name}`, row._cvFile));
+      }
+    });
+    if (fieldValue("afis") === "1" && state.posterFile) cards.push(attachmentCard("Afiş", state.posterFile));
+    if (!cards.length) return false;
+    paper.appendChild(el("div", "EKLER", "pv-list-title"));
+    cards.forEach((c) => paper.appendChild(c));
+    return true;
+  }
+
+  function renderExtraPages() {
+    const pages = $("#extra-pages");
+    pages.replaceChildren();
+    const list = el("div", undefined, "paper paper-wide");
+    renderListPage(list);
+    pages.append(el("div", "Katılım formu", "pv-page-label"), list);
+    const attach = el("div", undefined, "paper");
+    if (renderAttachmentsPage(attach)) pages.append(el("div", "Ekler (yalnızca Dilekçe PDF'ine eklenir)", "pv-page-label"), attach);
   }
 
   // ---------------------------------------------------------------- görünümler
@@ -792,6 +882,7 @@
       state.posterFile = file;
       $("#afis-zone").classList.add("has-file");
       $("#afis-file-label").textContent = `✓ ${file.name} (${formatSize(file.size)})`;
+      schedulePreview();
     });
     $("#gozetmen_var").addEventListener("change", (e) => { $("#gozetmen-fields").hidden = !e.target.checked; state.previewed = false; });
     $("#csv").addEventListener("change", onCsvChange);
@@ -808,7 +899,7 @@
     $("#event-form").addEventListener("input", schedulePreview);
     $("#event-form").addEventListener("change", schedulePreview);
     $("#event-form").addEventListener("click", (e) => { if (e.target.closest(".remove, #add-speaker")) schedulePreview(); });
-    $("#preview-open").addEventListener("click", () => { $("#live-preview").classList.add("open"); $("#live-preview").scrollTop = 0; renderPreview(); });
+    $("#preview-open").addEventListener("click", () => { $("#live-preview").classList.add("open"); $("#live-preview").scrollTop = 0; renderLivePreview(); });
     $("#preview-close").addEventListener("click", () => $("#live-preview").classList.remove("open"));
     $("#amac-reset").addEventListener("click", () => {
       state.amacTouched = false;

@@ -338,3 +338,16 @@ th { color: var(--muted); font-weight: 600; background: var(--field); position: 
 }
 .afis-zone { margin-top: 8px; }
 .afis-zone .hint { margin: 2px 0 0; }
+
+.pv-page-label { font-weight: 700; font-size: .85rem; color: var(--muted); margin: 14px 0 6px; }
+.pv-page-label:first-of-type { margin-top: 0; }
+.paper-wide { padding: 16px 14px; }
+.paper .pv-list-head { text-align: center; font-weight: 700; font-family: "Times New Roman", serif; font-size: 11px; margin-bottom: 8px; }
+.paper .pv-list-title { text-align: center; font-weight: 700; text-decoration: underline; font-family: "Times New Roman", serif; margin: 6px 0; }
+.paper table.pv-list td { font-family: "Times New Roman", serif; font-size: 8.5px; padding: 3px 4px; }
+.paper table.pv-list td.pv-label { width: auto; text-align: center; font-size: 8px; }
+.paper .pv-note { font-size: 8.5px; margin: 6px 0 0; }
+.paper .pv-attach { border: 1px solid #ccc; border-radius: 4px; padding: 8px; margin-bottom: 10px; text-align: center; }
+.paper .pv-attach-title { font-weight: 700; margin-bottom: 6px; }
+.paper .pv-attach img { max-width: 100%; max-height: 360px; object-fit: contain; }
+.paper .pv-attach-file { color: #333; }
