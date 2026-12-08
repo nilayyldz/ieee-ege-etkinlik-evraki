@@ -454,9 +454,11 @@ def create_app(
         return {
             "topluluk_adi": club.title_name,
             "topluluk_adi_metin": club.topluluk_adi_metin,
-            "danisman_ad": club.danisman.unvan_ad,  # önizleme için (telefon gönderilmez)
+            # Önizleme için: bu bilgiler zaten üyenin indireceği belgede yer alır.
+            "danisman_ad": club.danisman.unvan_ad,
+            "danisman_tel": club.danisman.telefon,
             "yonetim_kurulu": [
-                {"index": i, "ad": m.ad, "gorev": m.gorev}
+                {"index": i, "ad": m.ad, "gorev": m.gorev, "telefon": m.telefon}
                 for i, m in enumerate(club.yonetim_kurulu)
             ],
             "using_example": False,

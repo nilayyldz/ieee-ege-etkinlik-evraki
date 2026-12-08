@@ -75,7 +75,8 @@ Participants' Turkish ID numbers (TC Kimlik No) and phone numbers are processed,
   that is always deleted (`try/finally`).
 - **No leaks:** a logging filter/formatter masks TC and phone numbers (also in
   tracebacks); validation errors never echo input; unexpected errors return a generic
-  message. Phone numbers of the board are never sent to the browser.
+  message. Advisor and board phone numbers are only sent to a logged-in member, for the
+  document preview (they appear on the downloaded document anyway).
 - **Hardening:** password protection (env var), CSRF tokens + origin check, rate limiting,
   `Cache-Control: no-store`, CSP / `X-Frame-Options` / `nosniff` / `Referrer-Policy` /
   HSTS, forced HTTPS, request and CSV size/row limits, CSV-injection cleanup, whitelisted

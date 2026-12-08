@@ -87,7 +87,7 @@ tasarlandı:
   - Log filtresi TC ve telefon numaralarını maskeler; stack trace'ler de buna dahil.
   - Doğrulama hataları girilen değeri geri döndürmez.
   - Beklenmeyen hatalarda genel bir mesaj gösterilir.
-  - YK telefonları tarayıcıya hiç gönderilmez.
+  - Danışman ve YK telefonları yalnızca giriş yapmış üyeye (belge önizlemesi için) gönderilir.
 - **Sıkılaştırma:**
   - Ortam değişkeninden gelen şifre.
   - CSRF anahtarı ve origin kontrolü.

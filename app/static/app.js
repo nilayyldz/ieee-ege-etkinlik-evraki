@@ -422,9 +422,31 @@
         [sp[0] ? `GSM / E-posta: ${sp[0].iletisim}` : "GSM No, E-posta adresi"]]),
       pvRow([["Görevi, Kurumu, Birimi", "pv-label"], [sp[0] ? sp[0].kurum : "", "", 2]]),
     );
+    const bottom = el("td");
+    bottom.colSpan = 3;
+    bottom.appendChild(el("p", "Tüm Katılımcıların Cvsinin eklenmesi zorunludur.", "pv-fixed"));
     if (sp.length > 1) {
-      t3.appendChild(pvRow([[`Diğer katılımcılar: ${sp.slice(1).map((s, i) => `${i + 2}) ${[s.ad, s.kurum].filter(Boolean).join(" – ")}`).join("; ")}`, "", 3]]));
+      bottom.appendChild(el("p", `Diğer katılımcılar: ${sp.slice(1).map((s, i) => `${i + 2}) ${[s.ad, s.kurum].filter(Boolean).join(" – ")}`).join("; ")}`));
     }
+    if ($("#gozetmen_var").checked) {
+      const line = (label, value) => {
+        const p = el("p");
+        p.append(el("strong", label), document.createTextNode(` ${value || DOTS}`));
+        return p;
+      };
+      const sup = el("div", undefined, "pv-sup");
+      sup.append(
+        el("p", "Gözetmenlik görevini üstleneceğim, uygundur.", "pv-fixed"),
+        line("Gözetmen Ad Soyad:", $("#g_ad").value.trim()),
+        line("Telefon No.:", $("#g_tel").value.trim()),
+        line("TC Kimlik No.:", $("#g_tc").value.trim()),
+        line("İmza:", " "),
+      );
+      bottom.appendChild(sup);
+    }
+    const bottomRow = el("tr");
+    bottomRow.appendChild(bottom);
+    t3.appendChild(bottomRow);
     paper.appendChild(t3);
 
     const date = fmtDate(f("dilekce_tarihi"));
@@ -433,31 +455,15 @@
     const sign = el("table", undefined, "pv-sign");
     const left = el("td");
     left.append(el("div", "UYGUNDUR"), el("div", date), el("div", cfg.danisman_ad || DOTS),
-      el("small", "Topluluk Danışmanı"));
+      el("small", "Topluluk Danışmanı"), el("small", cfg.danisman_tel || ""));
     const right = el("td");
     right.append(el("div", " "), el("div", date), el("div", yk ? yk.ad : DOTS),
-      el("small", yk ? trTitle(yk.gorev) : "Topluluk Yöneticisi"));
+      el("small", yk ? trTitle(yk.gorev) : "Topluluk Yöneticisi"), el("small", yk ? yk.telefon : DOTS));
     const tr = el("tr");
     tr.append(left, right);
     sign.appendChild(tr);
     paper.appendChild(sign);
 
-    if ($("#gozetmen_var").checked) {
-      const sup = el("div", undefined, "pv-sup");
-      const line = (label, value) => {
-        const p = el("p");
-        p.append(el("strong", label), document.createTextNode(` ${value || DOTS}`));
-        return p;
-      };
-      sup.append(
-        el("p", "Gözetmenlik görevini üstleneceğim, uygundur.", "pv-fixed"),
-        line("Gözetmen Ad Soyad:", $("#g_ad").value.trim()),
-        line("Telefon No.:", $("#g_tel").value.trim() ? "(belgede yer alır)" : ""),
-        line("TC Kimlik No.:", $("#g_tc").value.trim() ? "(belgede yer alır)" : ""),
-        line("İmza:", " "),
-      );
-      paper.appendChild(sup);
-    }
   }
 
   // ---------------------------------------------------------------- görünümler
