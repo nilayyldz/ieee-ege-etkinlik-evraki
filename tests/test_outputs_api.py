@@ -98,3 +98,23 @@ def test_mascot_images_whitelisted(client):  # noqa: F811
     assert r.headers["cache-control"].startswith("no-store")
     for bad in ("/static/img/..%2f..%2fmain.py", "/static/img/x.webp", "/static/img/.env"):
         assert client.get(bad).status_code == 404
+
+
+def test_poster_only_added_when_afis_is_var(client, monkeypatch):  # noqa: F811
+    from pypdf import PdfReader
+    from test_dilekce import blank_pdf
+
+    from app import dilekce, service
+
+    monkeypatch.setattr(service, "pdf_available", lambda _enabled: True)
+    monkeypatch.setattr(dilekce, "docx_to_pdf", lambda docs: {k: blank_pdf(2) for k in docs})
+    headers = login(client)
+    afis = {"filename": "afis.pdf", "content_b64": base64.b64encode(blank_pdf(1)).decode()}
+    pages = {}
+    for var in (True, False):
+        r = _generate(
+            client, headers, output="dilekce_pdf", event={"afis": var, "afis_dosya": afis}
+        )
+        assert r.status_code == 200
+        pages[var] = len(PdfReader(__import__("io").BytesIO(r.content)).pages)
+    assert pages == {True: 3, False: 2}

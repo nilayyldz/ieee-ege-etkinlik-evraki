@@ -12,7 +12,7 @@ import binascii
 import io
 import zipfile
 
-from app.models import MAX_ATTACHMENT_BYTES, Attachment
+from app.models import MAX_ATTACHMENT_BYTES, MAX_POSTER_BYTES
 
 MAX_TOTAL_ATTACHMENT_BYTES = 15 * 1024 * 1024
 MAX_DOCX_ENTRIES = 500
@@ -49,18 +49,37 @@ def _is_docx(data: bytes) -> bool:
     return len(names) <= MAX_DOCX_ENTRIES and "word/document.xml" in names
 
 
-def decode_attachment(att: Attachment) -> tuple[bytes, str]:
+def decode_attachment(
+    att,
+    *,
+    kind: str = "Özgeçmiş",
+    max_bytes: int = MAX_ATTACHMENT_BYTES,
+    allowed: frozenset[str] | None = None,
+    allowed_desc: str = ALLOWED_DESC,
+) -> tuple[bytes, str]:
     try:
         data = base64.b64decode(att.content_b64, validate=True)
     except (binascii.Error, ValueError) as exc:
-        raise AttachmentError("Özgeçmiş dosyası okunamadı.") from exc
+        raise AttachmentError(f"{kind} dosyası okunamadı.") from exc
     if not data:
-        raise AttachmentError("Özgeçmiş dosyası boş.")
-    if len(data) > MAX_ATTACHMENT_BYTES:
-        raise AttachmentError("Özgeçmiş dosyası çok büyük (en fazla 5 MB).")
-    ext = detect_type(data)
-    if ext is None:
+        raise AttachmentError(f"{kind} dosyası boş.")
+    if len(data) > max_bytes:
         raise AttachmentError(
-            f"Özgeçmiş dosya türü desteklenmiyor. Kabul edilenler: {ALLOWED_DESC}."
+            f"{kind} dosyası çok büyük (en fazla {max_bytes // (1024 * 1024)} MB)."
+        )
+    ext = detect_type(data)
+    if ext is None or (allowed is not None and ext not in allowed):
+        raise AttachmentError(
+            f"{kind} dosya türü desteklenmiyor. Kabul edilenler: {allowed_desc}."
         )
     return data, ext
+
+
+POSTER_TYPES = frozenset({"pdf", "png", "jpg", "webp"})
+
+
+def decode_poster(att) -> tuple[bytes, str]:
+    return decode_attachment(
+        att, kind="Afiş", max_bytes=MAX_POSTER_BYTES, allowed=POSTER_TYPES,
+        allowed_desc="PDF veya görsel (PNG, JPG, WEBP)",
+    )

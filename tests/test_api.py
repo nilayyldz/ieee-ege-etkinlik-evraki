@@ -323,7 +323,7 @@ def test_invalid_base64_rejected(client):
 
 def test_large_body_rejected(client):
     headers = login(client)
-    big = b"a" * (25 * 1024 * 1024)
+    big = b"a" * (41 * 1024 * 1024)
     r = client.post(
         "/api/preview", content=big, headers={**headers, "Content-Type": "application/json"}
     )

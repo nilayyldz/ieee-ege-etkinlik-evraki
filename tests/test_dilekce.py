@@ -174,3 +174,50 @@ def test_dilekce_pdf_rejects_too_many_pages(monkeypatch):
     monkeypatch.setattr(dilekce, "MAX_CV_PAGES", 2)
     with pytest.raises(AttachmentError):
         dilekce_pdf(INFO_TEMPLATE, [Speaker(unvan_ad="A", cv=att(blank_pdf(3)))])
+
+
+# --------------------------------------------------------------------------- afiş
+
+
+def poster(data: bytes):
+    from app.models import PosterFile
+
+    # model_construct: istek doğrulamasını atlayıp ikinci savunma katmanını (dosya içeriği
+    # kontrolü) doğrudan sınar; büyük dosyalar ayrıca istek doğrulamasında da reddedilir.
+    return PosterFile.model_construct(filename="afis", content_b64=base64.b64encode(data).decode())
+
+
+def test_poster_comes_right_after_the_forms(monkeypatch):
+    monkeypatch.setattr(dilekce, "docx_to_pdf", lambda docs: {k: blank_pdf(2) for k in docs})
+    speakers = [Speaker(unvan_ad="A", cv=att(blank_pdf(3)))]
+    out = PdfReader(io.BytesIO(dilekce_pdf(INFO_TEMPLATE, speakers, poster(png_bytes((600, 900))))))
+    assert len(out.pages) == 2 + 1 + 3  # formlar + afiş + özgeçmiş
+    # 3. sayfa afiş: A4'e yerleştirilmiş görsel (boş PDF sayfalarından farklı olarak resim içerir)
+    assert "/XObject" in out.pages[2]["/Resources"]
+
+
+def test_poster_pdf_is_appended(monkeypatch):
+    monkeypatch.setattr(dilekce, "docx_to_pdf", lambda docs: {k: blank_pdf(1) for k in docs})
+    out = dilekce_pdf(INFO_TEMPLATE, [], poster(blank_pdf(2)))
+    assert len(PdfReader(io.BytesIO(out)).pages) == 3
+
+
+@pytest.mark.parametrize(
+    ("data", "fragment"),
+    [(INFO_TEMPLATE, "desteklenmiyor"), (b"%PDF-" + b"0" * (10 * 1024 * 1024 + 1), "10 MB")],
+)
+def test_poster_rejected(monkeypatch, data, fragment):
+    monkeypatch.setattr(dilekce, "docx_to_pdf", lambda docs: {k: blank_pdf(1) for k in docs})
+    with pytest.raises(AttachmentError) as exc:
+        dilekce_pdf(INFO_TEMPLATE, [], poster(data))
+    assert "Afiş" in str(exc.value) and fragment in str(exc.value)
+
+
+def test_oversized_poster_rejected_by_request_validation():
+    from pydantic import ValidationError
+
+    from app.models import PosterFile
+
+    big = base64.b64encode(b"0" * (10 * 1024 * 1024 + 100)).decode()
+    with pytest.raises(ValidationError):
+        PosterFile(filename="afis.png", content_b64=big)

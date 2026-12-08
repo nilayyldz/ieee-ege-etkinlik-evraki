@@ -43,8 +43,8 @@ class Settings:
     dev_password: str | None = None
     # KVKK aydınlatma metnindeki veri sorumlusu iletişim adresi (koda gömülmez).
     operator_contact: str = "proje sahibine GitHub deposu üzerinden"
-    # CSV (2 MB) + konuşmacı özgeçmişleri (toplam 15 MB) base64 ile ~%33 büyür.
-    max_body_bytes: int = 24 * 1024 * 1024
+    # CSV (2 MB) + özgeçmişler (toplam 15 MB) + afiş (10 MB); base64 ile ~%33 büyür.
+    max_body_bytes: int = 40 * 1024 * 1024
     session_max_age: int = 2 * 3600  # girişten en fazla 2 saat sonra yeniden şifre
 
     @property

@@ -26,6 +26,7 @@ from app.attachments import (
     MAX_TOTAL_ATTACHMENT_BYTES,
     AttachmentError,
     decode_attachment,
+    decode_poster,
 )
 from app.pdf import docx_to_pdf
 
@@ -161,8 +162,9 @@ def _append_pdf(writer: PdfWriter, data: bytes) -> None:
         raise AttachmentError("Özgeçmiş PDF dosyası okunamadı.") from exc
 
 
-def dilekce_pdf(merged_docx: bytes, speakers) -> bytes:
-    """Merged forms as PDF, followed by every speaker CV in speaker order."""
+def dilekce_pdf(merged_docx: bytes, speakers, poster=None) -> bytes:
+    """Merged forms as PDF, then the event poster (if any), then speaker CVs in order."""
+    poster_file = decode_poster(poster) if poster is not None else None
     cvs: list[tuple[bytes, str]] = []
     total = 0
     for s in speakers:
@@ -182,6 +184,9 @@ def dilekce_pdf(merged_docx: bytes, speakers) -> bytes:
 
     writer = PdfWriter()
     _append_pdf(writer, pdfs["dilekce"])
+    if poster_file is not None:
+        data, ext = poster_file
+        _append_pdf(writer, data if ext == "pdf" else image_to_pdf(data))
     for i, (data, ext) in enumerate(cvs):
         if ext == "pdf":
             _append_pdf(writer, data)

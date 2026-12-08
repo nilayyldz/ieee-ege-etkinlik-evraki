@@ -24,6 +24,8 @@ Required = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1,
 MAX_SPEAKERS = 10
 MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024
 MAX_ATTACHMENT_B64 = (MAX_ATTACHMENT_BYTES * 4) // 3 + 8
+MAX_POSTER_BYTES = 10 * 1024 * 1024  # afişler (ör. Canva çıktıları) özgeçmişten büyük olabilir
+MAX_POSTER_B64 = (MAX_POSTER_BYTES * 4) // 3 + 8
 
 
 class _Base(BaseModel):
@@ -40,6 +42,13 @@ class Attachment(_Base):
 
     filename: Short
     content_b64: Annotated[str, StringConstraints(max_length=MAX_ATTACHMENT_B64)]
+
+
+class PosterFile(_Base):
+    """Etkinlik afişi (PDF veya görsel); yalnızca bellekte işlenir."""
+
+    filename: Short
+    content_b64: Annotated[str, StringConstraints(max_length=MAX_POSTER_B64)]
 
 
 class Speaker(_Base):
@@ -72,6 +81,7 @@ class EventForm(_Base):
     kampus: Literal["ici", "disi"] = "ici"
     yer: Required
     afis: bool = False
+    afis_dosya: PosterFile | None = None
     baslama_tarihi: date
     baslama_saati: time | None = None
     bitis_tarihi: date | None = None

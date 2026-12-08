@@ -158,7 +158,9 @@ def generate(
     if fmt == "docx":
         return GeneratedFile(doc, f"{name}.docx", MIME["docx"])
     if kind == "dilekce":
-        return GeneratedFile(dilekce_pdf(doc, req.event.konusmacilar), f"{name}.pdf", MIME["pdf"])
+        poster = req.event.afis_dosya if req.event.afis else None
+        pdf = dilekce_pdf(doc, req.event.konusmacilar, poster)
+        return GeneratedFile(pdf, f"{name}.pdf", MIME["pdf"])
     return GeneratedFile(docx_to_pdf({name: doc})[name], f"{name}.pdf", MIME["pdf"])
 
 
