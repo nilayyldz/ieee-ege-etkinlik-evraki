@@ -39,8 +39,9 @@ reporting.*
 | Clickjacking | `X-Frame-Options: DENY`, `frame-ancestors 'none'`. |
 | MITM | Production'da HTTPS zorunlu (308 yönlendirme) ve HSTS. |
 | CSV/formül enjeksiyonu | Her hücrenin başındaki `= + - @`, sekme ve CR temizlenir (Word çıktısında da). |
-| Büyük dosya / DoS | İstek gövdesi 24 MB (Content-Length + akış sayımı), CSV 2 MB, 2000 satır, 60 sütun, hücre 300 karakter; Pydantic alan uzunluk limitleri; uç nokta bazlı rate limit; aynı anda en fazla 2 PDF dönüşümü ve 90 sn zaman aşımı. |
+| Büyük dosya / DoS | İstek gövdesi 40 MB (Content-Length + akış sayımı), CSV 2 MB, 2000 satır, 60 sütun, hücre 300 karakter; Pydantic alan uzunluk limitleri; uç nokta bazlı rate limit; aynı anda en fazla 2 PDF dönüşümü ve 90 sn zaman aşımı. |
 | Kötü niyetli özgeçmiş (CV) dosyası | Tür, istemcinin verdiği ad/MIME'a göre değil içeriğin ilk baytlarına göre belirlenir (PDF, PNG, JPEG, WEBP, DOCX); eski .doc ve HEIC reddedilir. Dosya tek tek 5 MB, toplam 15 MB, PDF en fazla 30 sayfa. Görseller Pillow ile piksel sınırı (40 MP) altında açılır. PDF'ler pypdf ile `strict=False` okunur; şifreli PDF reddedilir. Word özgeçmişler LibreOffice'e verilmeden önce yeniden paketlenir: dış bağlantılar (`TargetMode=External`), makrolar, ActiveX ve gömülü nesneler çıkarılır; `.rels` XML'i DTD/entity/ağ erişimi kapalı ayrıştırıcıyla okunur (XXE'ye karşı). |
+| Kötü niyetli afiş dosyası | Yalnızca PDF, PNG, JPEG, WEBP (içerikten tespit); en fazla 10 MB, istek doğrulamasında ve dosya kontrolünde iki kez sınırlanır; görseller piksel sınırıyla açılır, PDF en fazla 30 sayfa. |
 | Zip bomb | DOCX özgeçmişlerde önce içindekiler listesi kontrol edilir (en fazla 500 girdi, açılmış toplam en fazla 30 MB); sınırı aşan dosya açılmadan reddedilir. |
 | Path traversal | Kullanıcı girdisi dosya yolunda kullanılmaz: indirilen belge ve temp dosya adları sunucuda üretilir; DOCX içindeki `..` veya `/` ile başlayan girdiler atılır; statik dosyalar ve maskot görselleri başlangıçta oluşturulan sabit bir listeden sunulur. |
 | XXE | Kullanıcıdan XML/DOCX alınmaz. Yalnızca repodaki şablonlar python-docx (lxml, `resolve_entities=False`) ile okunur. |

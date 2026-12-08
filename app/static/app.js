@@ -9,6 +9,8 @@
   const TAB_KEY = "etkinlik-evraki:sekme";  // sekme kapanınca silinir (sessionStorage)
   const MAX_CSV_BYTES = 2 * 1024 * 1024;
   const MAX_CV_BYTES = 5 * 1024 * 1024;
+  const MAX_POSTER_BYTES = 10 * 1024 * 1024;
+  const POSTER_EXT = /\.(pdf|png|jpe?g|webp)$/i;
   const CV_EXT = /\.(pdf|docx|png|jpe?g|webp)$/i;
   const IMG = (name) => `/static/img/${name}`;
 
@@ -133,6 +135,9 @@
       kampus: fieldValue("kampus") || "ici",
       yer: fieldValue("yer").trim(),
       afis: fieldValue("afis") === "1",
+      afis_dosya: fieldValue("afis") === "1" && state.posterFile
+        ? { filename: state.posterFile.name.slice(-120), content_b64: await readFileAsBase64(state.posterFile) }
+        : null,
       baslama_tarihi: fieldValue("baslama_tarihi"),
       baslama_saati: opt(fieldValue("baslama_saati")),
       bitis_tarihi: opt(fieldValue("bitis_tarihi")),
@@ -319,6 +324,12 @@
       saveBlob(await res.blob(), name);
       const notes = [];
       if (output.startsWith("dilekce") || output.startsWith("bilgilendirme")) notes.push(...missingCvWarnings());
+      if (output.startsWith("dilekce") && fieldValue("afis") === "1" && !state.posterFile) {
+        notes.push("Afiş \"Var\" seçildi ama afiş dosyası eklenmedi.");
+      }
+      if (output === "dilekce_docx" && fieldValue("afis") === "1" && state.posterFile) {
+        notes.push("Word dilekçeye afiş eklenmez; afiş için PDF dilekçeyi kullanın.");
+      }
       if (output === "dilekce_docx" && $$("#speakers .speaker").some((r) => r._cvFile)) {
         notes.push("Word dilekçeye özgeçmişler eklenmez; özgeçmişler için PDF dilekçeyi kullanın.");
       }
@@ -763,6 +774,22 @@
     $("#admin-delete").addEventListener("click", adminDelete);
     $$("[data-back]").forEach((b) => b.addEventListener("click", backToApp));
     $("#add-speaker").addEventListener("click", addSpeaker);
+    form().querySelectorAll('input[name="afis"]').forEach((r) => r.addEventListener("change", () => {
+      $("#afis-zone").hidden = fieldValue("afis") !== "1";
+    }));
+    setupDropzone($("#afis-zone"));
+    $("#afis-file").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      state.posterFile = null;
+      $("#afis-zone").classList.remove("has-file");
+      $("#afis-file-label").textContent = "Afiş dosyası ekle (PDF veya görsel)";
+      if (!file) return;
+      if (!POSTER_EXT.test(file.name)) { showAlert("error", "Afiş PDF ya da görsel (PNG, JPG, WEBP) olmalı."); e.target.value = ""; return; }
+      if (file.size > MAX_POSTER_BYTES) { showAlert("error", "Afiş dosyası en fazla 10 MB olabilir."); e.target.value = ""; return; }
+      state.posterFile = file;
+      $("#afis-zone").classList.add("has-file");
+      $("#afis-file-label").textContent = `✓ ${file.name} (${formatSize(file.size)})`;
+    });
     $("#gozetmen_var").addEventListener("change", (e) => { $("#gozetmen-fields").hidden = !e.target.checked; state.previewed = false; });
     $("#csv").addEventListener("change", onCsvChange);
     setupDropzone($("#csv").closest(".dropzone"));

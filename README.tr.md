@@ -58,6 +58,8 @@ düzenleyerek kullanabilir.
 - Ege Üniversitesi dışından gelen konuşmacılar için özgeçmiş (CV) eklenebilir: PDF, Word
   veya ekran görüntüsü, en fazla 5 MB. Dosya türü içeriğinden kontrol edilir; özgeçmişler
   Dilekçe PDF'inin sonuna eklenir.
+- Afiş "Var" seçilirse afiş dosyası (PDF veya görsel, en fazla 10 MB) yüklenebilir;
+  Dilekçe PDF'ine formlardan hemen sonra eklenir.
 - Tek tıkla **Dilekçe**: iki form tek belgede birleşir (dikey bilgilendirme formu + yatay
   katılım sayfaları). Word olarak ya da konuşmacı özgeçmişleri eklenmiş PDF olarak
   indirilir. Formlar ayrı ayrı da indirilebilir.

@@ -52,6 +52,8 @@ file.
   TC ID checksum validation that warns but never blocks.
 - Speakers from outside Ege University can get a CV attached (PDF, Word or a screenshot,
   ≤5 MB). The type is checked by content; CVs are appended to the Dilekçe PDF.
+- When the event has a poster, it can be uploaded (PDF or image, ≤10 MB) and is added to
+  the Dilekçe PDF right after the forms.
 - One-click **Dilekçe**: both forms merged into a single document (portrait info form +
   landscape attendance pages) as Word, or as PDF with the speaker CVs appended. Each form
   can also be downloaded separately as Word or PDF.

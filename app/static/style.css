@@ -336,3 +336,5 @@ th { color: var(--muted); font-weight: 600; background: var(--field); position: 
   }
   .preview-pane.open .preview-head { position: sticky; top: -16px; z-index: 1; background: var(--bg); padding: 12px 0 10px; margin-top: -12px; }
 }
+.afis-zone { margin-top: 8px; }
+.afis-zone .hint { margin: 2px 0 0; }
