@@ -130,7 +130,7 @@ def _fill_signatures(
     """manager=None: YK kutusu elle doldurulmak üzere boş bırakılır (yalnızca tarih yazılır)."""
     left, right = du.row_cells(doc.tables[4].rows[0])
     right_values = (
-        (manager.ad, tr_title(manager.gorev), manager.telefon) if manager else (None, None, BLANK)
+        (manager.ad, tr_title(manager.gorev), manager.telefon) if manager else (None, BLANK, BLANK)
     )
     for c, name, title, phone in (
         (left, club.danisman.unvan_ad, None, club.danisman.telefon),

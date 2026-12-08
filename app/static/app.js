@@ -472,7 +472,7 @@
       el("small", "Topluluk Danışmanı"), el("small", cfg.danisman_tel || ""));
     const right = el("td");
     right.append(el("div", " "), el("div", date), el("div", yk ? yk.ad : DOTS),
-      el("small", yk ? trTitle(yk.gorev) : "Topluluk Yöneticisi"), el("small", yk ? yk.telefon : DOTS));
+      el("small", yk ? trTitle(yk.gorev) : DOTS), el("small", yk ? yk.telefon : DOTS));
     const tr = el("tr");
     tr.append(left, right);
     sign.appendChild(tr);

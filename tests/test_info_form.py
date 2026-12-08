@@ -277,7 +277,7 @@ def test_board_member_left_blank(club):
     _, doc = build(club, yk_index=None)
     right = cell_text(doc.tables[4], 0, 1)
     assert "28.11.2026" in right
-    assert "………………………" in right and "Topluluk Yöneticisi" in right
+    assert "………………………" in right and "Topluluk Yöneticisi" not in right  # görev de elle yazılır
     assert "0532.5323200" not in right
     assert not any(m.ad in right for m in club.yonetim_kurulu)
 
