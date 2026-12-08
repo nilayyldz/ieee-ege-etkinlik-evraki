@@ -102,6 +102,39 @@
     return f ? f.value : "";
   }
 
+  // 24 saatlik saat alanı (AM/PM yok): "1830" → "18:30", "9" → "09:00"
+  function normaliseTime(raw) {
+    const v = raw.trim();
+    if (!v) return "";
+    let m = /^(\d{1,2})[:.\s]?(\d{2})?$/.exec(v);
+    if (!m) return null;
+    if (v.length === 3 && !/[:.\s]/.test(v)) m = [v, v.slice(0, 1), v.slice(1)];  // "930"
+    const h = Number(m[1]);
+    const min = m[2] === undefined ? 0 : Number(m[2]);
+    if (h > 23 || min > 59) return null;
+    return `${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}`;
+  }
+
+  function setupTime24(input) {
+    input.addEventListener("input", () => {
+      let v = input.value.replace(/[^\d:]/g, "");
+      if (/^\d{3,4}$/.test(v) && v.length === 4) v = `${v.slice(0, 2)}:${v.slice(2)}`;
+      if (v !== input.value) input.value = v;
+      input.setCustomValidity("");
+    });
+    input.addEventListener("blur", () => {
+      const t = normaliseTime(input.value);
+      if (t === null) {
+        input.setCustomValidity("Saati 24 saat biçiminde yazın, ör. 09:00 veya 18:30.");
+        input.reportValidity();
+      } else {
+        input.value = t;
+        input.setCustomValidity("");
+        schedulePreview();
+      }
+    });
+  }
+
   function setFieldValue(name, value) {
     const f = form().elements[name];
     if (f && typeof value === "string") f.value = value;
@@ -127,6 +160,11 @@
 
   async function eventPayload() {
     const opt = (v) => (v ? v : null);
+    const timeField = (name, label) => {
+      const t = normaliseTime(fieldValue(name));
+      if (t === null) throw new Error(`${label} 24 saat biçiminde olmalı (ör. 09:00, 18:30).`);
+      return t || null;
+    };
     return {
       etkinlik_adi: fieldValue("etkinlik_adi").trim(),
       etkinlik_turu: fieldValue("etkinlik_turu").trim(),
@@ -139,9 +177,9 @@
         ? { filename: state.posterFile.name.slice(-120), content_b64: await readFileAsBase64(state.posterFile) }
         : null,
       baslama_tarihi: fieldValue("baslama_tarihi"),
-      baslama_saati: opt(fieldValue("baslama_saati")),
+      baslama_saati: timeField("baslama_saati", "Başlama saati"),
       bitis_tarihi: opt(fieldValue("bitis_tarihi")),
-      bitis_saati: opt(fieldValue("bitis_saati")),
+      bitis_saati: timeField("bitis_saati", "Bitiş saati"),
       ulasim_konaklama: fieldValue("ulasim_konaklama").trim(),
       amac: fieldValue("amac").trim(),
       konusmacilar: await speakers(),
@@ -330,11 +368,12 @@
       if (output.startsWith("dilekce") && fieldValue("afis") === "1" && !state.posterFile) {
         notes.push("Afiş \"Var\" seçildi ama afiş dosyası eklenmedi.");
       }
-      if (output === "dilekce_docx" && fieldValue("afis") === "1" && state.posterFile) {
-        notes.push("Word dilekçeye afiş eklenmez; afiş için PDF dilekçeyi kullanın.");
-      }
-      if (output === "dilekce_docx" && $$("#speakers .speaker").some((r) => r._cvFile)) {
-        notes.push("Word dilekçeye özgeçmişler eklenmez; özgeçmişler için PDF dilekçeyi kullanın.");
+      if (output === "dilekce_docx") {
+        const files = $$("#speakers .speaker").map((r) => r._cvFile).filter(Boolean);
+        if (fieldValue("afis") === "1" && state.posterFile) files.push(state.posterFile);
+        if (files.some((file) => !/\.(png|jpe?g|webp)$/i.test(file.name))) {
+          notes.push("Word dilekçeye yalnızca görsel ekler gömülebilir; PDF/Word ekler için EK sayfasına not düşüldü. Eklerin tamamı için PDF dilekçeyi kullanın.");
+        }
       }
       showAlert("ok", `Hazır! ${name} indirildi.`, notes);
     } catch (err) {
@@ -550,10 +589,10 @@
     $$("#speakers .speaker").forEach((row, i) => {
       if (row._cvFile && !$(".ege", row).checked) {
         const name = $("[data-k=unvan_ad]", row).value.trim() || `${i + 1}. konuşmacı`;
-        cards.push(attachmentCard(`Özgeçmiş – ${name}`, row._cvFile));
+        cards.push(attachmentCard(`EK-${cards.length + 1}: Konuşmacı özgeçmişi – ${name}`, row._cvFile));
       }
     });
-    if (fieldValue("afis") === "1" && state.posterFile) cards.push(attachmentCard("Afiş", state.posterFile));
+    if (fieldValue("afis") === "1" && state.posterFile) cards.push(attachmentCard(`EK-${cards.length + 1}: Etkinlik afişi`, state.posterFile));
     if (!cards.length) return false;
     paper.appendChild(el("div", "EKLER", "pv-list-title"));
     cards.forEach((c) => paper.appendChild(c));
@@ -567,7 +606,7 @@
     renderListPage(list);
     pages.append(el("div", "Katılım formu", "pv-page-label"), list);
     const attach = el("div", undefined, "paper");
-    if (renderAttachmentsPage(attach)) pages.append(el("div", "Ekler (yalnızca Dilekçe PDF'ine eklenir)", "pv-page-label"), attach);
+    if (renderAttachmentsPage(attach)) pages.append(el("div", "Ekler (Dilekçe'nin sonuna EK-1, EK-2… olarak eklenir)", "pv-page-label"), attach);
   }
 
   // ---------------------------------------------------------------- görünümler
@@ -884,6 +923,7 @@
       $("#afis-file-label").textContent = `✓ ${file.name} (${formatSize(file.size)})`;
       schedulePreview();
     });
+    $$(".time24").forEach(setupTime24);
     $("#gozetmen_var").addEventListener("change", (e) => { $("#gozetmen-fields").hidden = !e.target.checked; state.previewed = false; });
     $("#csv").addEventListener("change", onCsvChange);
     setupDropzone($("#csv").closest(".dropzone"));
