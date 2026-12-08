@@ -162,12 +162,20 @@ def supervisor_paragraphs(sup: Supervisor) -> list:
         para([("Gözetmen Ad Soyad: ", True), (val(sup.ad_soyad), False)]),
         para([("Telefon No.: ", True), (val(sup.telefon), False)]),
         para([("TC Kimlik No.: ", True), (val(sup.tc), False)]),
-        para([("İmza:", True)], after=0),
+        para([("İmza:", True)], after=480),  # imza için boşluk
     ]
 
 
-def _fix_trailing_layout(doc: DocxDocument, supervisor: Supervisor | None) -> None:
-    """Remove the blank second page and optionally add the supervisor block."""
+def _add_supervisor(doc: DocxDocument, supervisor: Supervisor) -> None:
+    """Gözetmen bloğu, konuşmacı tablosunun alttaki boş alanına (CV notunun altına) yazılır."""
+    tc = du.cell(doc.tables[3], 2, 0)._tc
+    tc.append(du.make_paragraph([("", False)], space_after_twips=0))
+    for p in supervisor_paragraphs(supervisor):
+        tc.append(p)
+
+
+def _fix_trailing_layout(doc: DocxDocument) -> None:
+    """Remove the blank second page."""
     body = doc.element.body
     sig_tbl = doc.tables[4]._tbl
     final_sectpr = body.find(qn("w:sectPr"))
@@ -194,15 +202,6 @@ def _fix_trailing_layout(doc: DocxDocument, supervisor: Supervisor | None) -> No
         if du.is_empty_paragraph(el):
             body.remove(el)
 
-    if supervisor is not None:
-        anchor = sig_tbl
-        spacer = du.make_paragraph([("", False)], space_after_twips=0)
-        anchor.addnext(spacer)
-        anchor = spacer
-        for p in supervisor_paragraphs(supervisor):
-            anchor.addnext(p)
-            anchor = p
-
 
 def fill_info_form(
     template: bytes, event: EventForm, club: ClubConfig
@@ -216,5 +215,7 @@ def fill_info_form(
     _fill_purpose(doc, event, club)
     _fill_speakers(doc, event.konusmacilar)
     _fill_signatures(doc, club, manager, format_date(event.dilekce_tarihi))
-    _fix_trailing_layout(doc, event.gozetmen if event.gozetmen_var else None)
+    if event.gozetmen_var:
+        _add_supervisor(doc, event.gozetmen)
+    _fix_trailing_layout(doc)
     return du.save(doc)

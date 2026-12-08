@@ -201,9 +201,14 @@ def test_supervisor_off(club):
     assert "Gözetmen" not in text and "Gizli Kişi" not in text
 
 
+def supervisor_cell(doc):
+    """Gözetmen bloğu konuşmacı tablosunun alttaki hücresinde yer alır."""
+    return cell_obj(doc.tables[3], 2, 0)
+
+
 def test_supervisor_on_empty(club):
     _, doc = build(club, gozetmen_var=True)
-    paras = [p.text for p in doc.paragraphs]
+    paras = [p.text for p in supervisor_cell(doc).paragraphs]
     assert "Gözetmenlik görevini üstleneceğim, uygundur." in paras
     assert f"Gözetmen Ad Soyad: {BLANK}" in paras
     assert f"Telefon No.: {BLANK}" in paras
@@ -218,15 +223,15 @@ def test_supervisor_on_filled_and_bold_labels(club):
         gozetmen_var=True,
         gozetmen={"ad_soyad": "Deneme Gözetmen", "telefon": "+90 500 000 00 33", "tc": tc},
     )
-    paras = {p.text: p for p in doc.paragraphs}
+    paras = {p.text: p for p in supervisor_cell(doc).paragraphs}
     p = paras["Gözetmen Ad Soyad: Deneme Gözetmen"]
     assert p.runs[0].bold and not p.runs[1].bold
     assert f"TC Kimlik No.: {tc}" in paras
     assert paras["Gözetmenlik görevini üstleneceğim, uygundur."].runs[0].bold
-    # Blok imza tablosundan SONRA gelir
+    # İmza tablosunun altında ayrı bir blok kalmaz
     after = [e for e in doc.tables[4]._tbl.itersiblings()]
     texts = ["".join(t.text or "" for t in e.iter(qn("w:t"))) for e in after]
-    assert any("Gözetmenlik" in t for t in texts)
+    assert not any("Gözetmen" in t for t in texts)
 
 
 def test_cv_note_only_for_external_speakers(club):

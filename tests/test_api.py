@@ -1,6 +1,5 @@
 import base64
 import io
-import json
 import logging
 import random
 
@@ -141,7 +140,9 @@ def test_config_endpoint(client, club):
     data = client.get("/api/config").json()
     assert data["topluluk_adi"] == "IEEE EGE ÖĞRENCİ TOPLULUĞU"
     assert len(data["yonetim_kurulu"]) == len(club.yonetim_kurulu)
-    assert "telefon" not in json.dumps(data)  # telefonlar istemciye gönderilmez
+    # Danışman ve YK telefonları önizleme için gönderilir (belgede zaten yer alırlar)
+    assert data["danisman_tel"] == club.danisman.telefon
+    assert data["yonetim_kurulu"][0]["telefon"] == club.yonetim_kurulu[0].telefon
     assert data["using_example"] is False
     assert len(data["today"]) == 10
 
@@ -267,7 +268,8 @@ def test_generate_supervisor_invalid_tc_still_generates(client):
         event={"gozetmen_var": True, "gozetmen": {"tc": "12345678901", "telefon": "05000000044"}},
     )
     assert r.status_code == 200
-    paras = [p.text for p in info_from(r).paragraphs]
+    doc = info_from(r)
+    paras = [p.text for p in doc.tables[3].rows[2].cells[0].paragraphs]
     assert "TC Kimlik No.: 12345678901" in paras
     assert "Telefon No.: +90 500 000 00 44" in paras
 
