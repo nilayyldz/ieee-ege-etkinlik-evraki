@@ -13,12 +13,16 @@ from __future__ import annotations
 import copy
 import io
 import zipfile
+from dataclasses import dataclass
 
+from docx.enum.section import WD_ORIENT, WD_SECTION
 from docx.oxml.ns import qn
+from docx.shared import Mm
 from lxml import etree
 from PIL import Image, UnidentifiedImageError
-from pypdf import PdfReader, PdfWriter
+from pypdf import PageObject, PdfReader, PdfWriter
 from pypdf.errors import PyPdfError
+from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
 from app import docx_utils as du
 from app.attachments import (
@@ -162,10 +166,24 @@ def _append_pdf(writer: PdfWriter, data: bytes) -> None:
         raise AttachmentError("Özgeçmiş PDF dosyası okunamadı.") from exc
 
 
-def dilekce_pdf(merged_docx: bytes, speakers, poster=None) -> bytes:
-    """Merged forms as PDF, then speaker CVs in order, then the event poster (last)."""
-    poster_file = decode_poster(poster) if poster is not None else None
-    cvs: list[tuple[bytes, str]] = []
+@dataclass(frozen=True)
+class Ek:
+    """One attachment of the Dilekçe: speaker CVs in order, then the poster."""
+
+    number: int
+    title: str
+    filename: str
+    data: bytes
+    ext: str
+
+    @property
+    def label(self) -> str:
+        return f"EK-{self.number}"
+
+
+def collect_attachments(speakers, poster=None) -> list[Ek]:
+    """Decode CVs and the poster (validated, size-limited) and number them EK-1, EK-2…"""
+    items: list[tuple[str, str, bytes, str]] = []
     total = 0
     for s in speakers:
         if s.cv is None:
@@ -174,26 +192,130 @@ def dilekce_pdf(merged_docx: bytes, speakers, poster=None) -> bytes:
         total += len(data)
         if total > MAX_TOTAL_ATTACHMENT_BYTES:
             raise AttachmentError("Özgeçmişlerin toplam boyutu çok büyük (en fazla 15 MB).")
-        cvs.append((data, ext))
+        name = s.unvan_ad.strip()
+        title = f"Konuşmacı özgeçmişi – {name}" if name else "Konuşmacı özgeçmişi"
+        items.append((title, s.cv.filename, data, ext))
+    if poster is not None:  # afiş son ek
+        data, ext = decode_poster(poster)
+        items.append(("Etkinlik afişi", poster.filename, data, ext))
+    return [Ek(i, title, fn, data, ext) for i, (title, fn, data, ext) in enumerate(items, 1)]
+
+
+# --------------------------------------------------------------------------- PDF
+
+
+def _stamp(page, text: str) -> None:
+    """Write ``text`` (ASCII, e.g. "EK-1") in a white box at the page's top-right corner."""
+    page.transfer_rotation_to_content()
+    box = page.mediabox
+    size = 13
+    width = len(text) * size * 0.62 + 12
+    x = float(box.right) - 36 - width
+    y = float(box.top) - 36 - size - 8
+    stream = (
+        f"q 1 1 1 rg 0 0 0 RG 0.8 w {x:.1f} {y:.1f} {width:.1f} {size + 10:.1f} re B "
+        f"BT 0 0 0 rg /EkFont {size} Tf {x + 6:.1f} {y + 6:.1f} Td ({text}) Tj ET Q"
+    ).encode("ascii")
+    overlay = PageObject.create_blank_page(width=float(box.width), height=float(box.height))
+    overlay.mediabox = box
+    font = DictionaryObject({
+        NameObject("/Type"): NameObject("/Font"),
+        NameObject("/Subtype"): NameObject("/Type1"),
+        NameObject("/BaseFont"): NameObject("/Helvetica-Bold"),
+        NameObject("/Encoding"): NameObject("/WinAnsiEncoding"),
+    })
+    overlay[NameObject("/Resources")] = DictionaryObject({
+        NameObject("/Font"): DictionaryObject({NameObject("/EkFont"): font}),
+    })
+    content = DecodedStreamObject()
+    content.set_data(stream)
+    overlay[NameObject("/Contents")] = content
+    page.merge_page(overlay)
+
+
+def dilekce_pdf(merged_docx: bytes, speakers, poster=None) -> bytes:
+    """Merged forms as PDF, then the attachments (CVs, poster last), each marked EK-n."""
+    eks = collect_attachments(speakers, poster)
 
     to_convert = {"dilekce": merged_docx}
-    for i, (data, ext) in enumerate(cvs):
-        if ext == "docx":
-            to_convert[f"cv{i}"] = sanitize_docx(data)
+    for ek in eks:
+        if ek.ext == "docx":
+            to_convert[f"ek{ek.number}"] = sanitize_docx(ek.data)
     pdfs = docx_to_pdf(to_convert)
 
     writer = PdfWriter()
     _append_pdf(writer, pdfs["dilekce"])
-    for i, (data, ext) in enumerate(cvs):
-        if ext == "pdf":
-            _append_pdf(writer, data)
-        elif ext == "docx":
-            _append_pdf(writer, pdfs[f"cv{i}"])
+    for ek in eks:
+        first = len(writer.pages)
+        if ek.ext == "pdf":
+            _append_pdf(writer, ek.data)
+        elif ek.ext == "docx":
+            _append_pdf(writer, pdfs[f"ek{ek.number}"])
         else:
-            _append_pdf(writer, image_to_pdf(data))
-    if poster_file is not None:  # afiş son ek
-        data, ext = poster_file
-        _append_pdf(writer, data if ext == "pdf" else image_to_pdf(data))
+            _append_pdf(writer, image_to_pdf(ek.data))
+        if len(writer.pages) > first:
+            _stamp(writer.pages[first], ek.label)
     buf = io.BytesIO()
     writer.write(buf)
     return buf.getvalue()
+
+
+# --------------------------------------------------------------------------- Word
+
+EK_TEXT_WIDTH = Mm(170)
+EK_TEXT_HEIGHT = Mm(225)
+
+
+def _picture(data: bytes) -> tuple[io.BytesIO, int, int]:
+    """Re-encode an image (drops metadata; WebP → PNG, which Word can show)."""
+    Image.MAX_IMAGE_PIXELS = MAX_IMAGE_PIXELS
+    try:
+        with Image.open(io.BytesIO(data)) as img:
+            img.load()
+            fmt = "JPEG" if img.format == "JPEG" else "PNG"
+            img = img.convert("RGB") if fmt == "JPEG" else img.convert("RGBA")
+            buf = io.BytesIO()
+            img.save(buf, fmt)
+            size = img.size
+    except (UnidentifiedImageError, OSError, Image.DecompressionBombError, ValueError) as exc:
+        raise AttachmentError("Ek görseli okunamadı.") from exc
+    buf.seek(0)
+    return buf, *size
+
+
+def dilekce_docx(merged_docx: bytes, speakers, poster=None) -> bytes:
+    """Append the attachments to the Word Dilekçe, one portrait A4 page each, titled EK-n.
+
+    Images are embedded. PDF and Word files cannot be placed inside a Word document, so
+    their page names the file and points to the PDF Dilekçe.
+    """
+    eks = collect_attachments(speakers, poster)
+    if not eks:
+        return merged_docx
+    doc = du.load(merged_docx)
+    for ek in eks:
+        section = doc.add_section(WD_SECTION.NEW_PAGE)
+        section.orientation = WD_ORIENT.PORTRAIT
+        section.page_width, section.page_height = Mm(210), Mm(297)
+        section.left_margin = section.right_margin = Mm(20)
+        section.top_margin = section.bottom_margin = Mm(20)
+        section.header.is_linked_to_previous = False
+        section.footer.is_linked_to_previous = False
+
+        body = doc.element.body
+        sect = body.find(qn("w:sectPr"))
+        sect.addprevious(du.make_paragraph(
+            [(f"{ek.label}: ", True), (ek.title, False)], size_half_pt=24, space_after_twips=240,
+        ))
+        if ek.ext in ("png", "jpg", "webp"):
+            buf, w, h = _picture(ek.data)
+            scale = min(EK_TEXT_WIDTH / w, EK_TEXT_HEIGHT / h)
+            doc.add_picture(buf, width=int(w * scale), height=int(h * scale))
+        else:
+            kind = "PDF" if ek.ext == "pdf" else "Word"
+            sect.addprevious(du.make_paragraph([(
+                f"Ek dosya: {ek.filename} ({kind}). Bu dosya Word belgesinin içine "
+                "yerleştirilemez; çıktısını bu sayfanın arkasına ekleyin ya da Dilekçe'yi "
+                "PDF olarak indirin (PDF'te ek otomatik olarak yer alır).", False,
+            )], size_half_pt=22))
+    return du.save(doc)

@@ -118,3 +118,25 @@ def test_poster_only_added_when_afis_is_var(client, monkeypatch):  # noqa: F811
         assert r.status_code == 200
         pages[var] = len(PdfReader(__import__("io").BytesIO(r.content)).pages)
     assert pages == {True: 3, False: 2}
+
+
+def test_word_dilekce_contains_attachments(client):  # noqa: F811
+    """Word dilekçe: her ek kendi sayfasında EK-n başlığıyla; görsel CV ve afiş gömülür."""
+    from test_dilekce import blank_pdf, png_bytes
+
+    headers = login(client)
+    img = speaker(png_bytes(), name="Dr. Görsel")
+    img["cv"]["filename"] = "cv.png"
+    poster = {"filename": "afis.pdf", "content_b64": base64.b64encode(blank_pdf(1)).decode()}
+    r = _generate(client, headers, output="dilekce_docx", event={
+        "konusmacilar": [img, speaker(blank_pdf(1), name="Prof. PDF")],
+        "afis": True, "afis_dosya": poster,
+    })
+    assert r.status_code == 200
+    doc = open_docx(r.content)
+    assert len(doc.sections) == 2 + 3
+    texts = [p.text for p in doc.paragraphs]
+    assert "EK-1: Konuşmacı özgeçmişi – Dr. Görsel" in texts
+    assert "EK-2: Konuşmacı özgeçmişi – Prof. PDF" in texts
+    assert "EK-3: Etkinlik afişi" in texts
+    assert len(doc.inline_shapes) == 1

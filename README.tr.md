@@ -56,13 +56,14 @@ düzenleyerek kullanabilir.
   - Alanların hiçbiri zorunlu değildir; boş alanlar elle doldurulacak çizgi olarak basılır.
   - TC algoritması kontrol edilir; geçersizse uyarı verilir, üretim engellenmez.
 - Ege Üniversitesi dışından gelen konuşmacılar için özgeçmiş (CV) eklenebilir: PDF, Word
-  veya ekran görüntüsü, en fazla 5 MB. Dosya türü içeriğinden kontrol edilir; özgeçmişler
-  Dilekçe PDF'inin sonuna eklenir.
-- Afiş "Var" seçilirse afiş dosyası (PDF veya görsel, en fazla 10 MB) yüklenebilir;
-  Dilekçe PDF'ine formlardan hemen sonra eklenir.
+  veya ekran görüntüsü, en fazla 5 MB. Dosya türü içeriğinden kontrol edilir.
+- Afiş "Var" seçilirse afiş dosyası (PDF veya görsel, en fazla 10 MB) yüklenebilir.
 - Tek tıkla **Dilekçe**: iki form tek belgede birleşir (dikey bilgilendirme formu + yatay
-  katılım sayfaları). Word olarak ya da konuşmacı özgeçmişleri eklenmiş PDF olarak
-  indirilir. Formlar ayrı ayrı da indirilebilir.
+  katılım sayfaları), ardından ekler EK-1, EK-2… olarak gelir (önce özgeçmişler, en son
+  afiş). PDF'te her ek eklenir ve ilk sayfasına EK numarası basılır; Word'de her ek kendi
+  başlıklı sayfasındadır, görseller gömülür (PDF/Word ekler orada yalnızca adıyla anılır).
+  Formlar ayrı ayrı da indirilebilir.
+- Saatler 24 saat biçiminde girilir (ör. 18:30).
 - **Topluluk hesapları:** Her öğrenci topluluğu KVKK onayıyla kayıt olabilir; yeni
   toplulukları geliştirici onaylar. Her topluluk kendi şifresiyle girer ve yalnızca kendi
   bilgilerini görür.

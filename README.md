@@ -51,12 +51,14 @@ file.
 - Optional supervisor block; every field optional (blank lines are printed for handwriting);
   TC ID checksum validation that warns but never blocks.
 - Speakers from outside Ege University can get a CV attached (PDF, Word or a screenshot,
-  ≤5 MB). The type is checked by content; CVs are appended to the Dilekçe PDF.
-- When the event has a poster, it can be uploaded (PDF or image, ≤10 MB) and is added to
-  the Dilekçe PDF right after the forms.
+  ≤5 MB). The type is checked by content.
+- When the event has a poster, it can be uploaded (PDF or image, ≤10 MB).
 - One-click **Dilekçe**: both forms merged into a single document (portrait info form +
-  landscape attendance pages) as Word, or as PDF with the speaker CVs appended. Each form
-  can also be downloaded separately as Word or PDF.
+  landscape attendance pages), followed by the attachments labelled EK-1, EK-2… (CVs in
+  order, poster last). In the PDF every attachment is appended and its first page is
+  stamped; in Word each attachment gets its own titled page with images embedded (PDF/Word
+  attachments can only be named there). Each form can also be downloaded separately.
+- Times are entered in 24-hour format (e.g. 18:30).
 - **Club accounts:** any student club can register (with KVKK consent); the developer
   approves new clubs. Each club logs in with its own password and only sees its own data.
 - **Admin panel** (separate password): edit the club name, advisor and board members, change

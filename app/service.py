@@ -17,7 +17,7 @@ from app.csv_import import (
     Participant,
     parse_csv,
 )
-from app.dilekce import dilekce_pdf, merge_docx
+from app.dilekce import dilekce_docx, dilekce_pdf, merge_docx
 from app.fill_info_form import fill_info_form
 from app.fill_signature_form import fill_signature_form
 from app.models import CsvUpload, GenerateRequest, PreviewRequest, Supervisor
@@ -133,7 +133,8 @@ def generate(
     """Build the requested document entirely in memory.
 
     ``output`` is ``<kind>_<fmt>``: kind ``dilekce`` (both forms in one file; the PDF also
-    contains the speaker CVs), ``bilgilendirme`` or ``imza``; fmt ``docx`` or ``pdf``.
+    contains the speaker CVs and poster as EK-1, EK-2…; the Word file gets an EK page
+    for each, with images embedded), ``bilgilendirme`` or ``imza``; fmt ``docx`` or ``pdf``.
     """
     req = _normalise_supervisor(req)
     kind, fmt = req.output.rsplit("_", 1)
@@ -155,10 +156,12 @@ def generate(
     else:
         name, doc = SIGN_NAME, sign
 
+    poster = req.event.afis_dosya if req.event.afis else None
     if fmt == "docx":
+        if kind == "dilekce":  # ekler (EK-1, EK-2…) Word dilekçenin sonuna
+            doc = dilekce_docx(doc, req.event.konusmacilar, poster)
         return GeneratedFile(doc, f"{name}.docx", MIME["docx"])
     if kind == "dilekce":
-        poster = req.event.afis_dosya if req.event.afis else None
         pdf = dilekce_pdf(doc, req.event.konusmacilar, poster)
         return GeneratedFile(pdf, f"{name}.pdf", MIME["pdf"])
     return GeneratedFile(docx_to_pdf({name: doc})[name], f"{name}.pdf", MIME["pdf"])
