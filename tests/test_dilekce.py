@@ -47,7 +47,7 @@ def test_merge_keeps_both_forms_and_orientations(club):
         )
     )
     assert [s.orientation for s in merged.sections] == [WD_ORIENT.PORTRAIT, WD_ORIENT.LANDSCAPE]
-    assert len(merged.tables) == 5 + 3
+    assert len(merged.tables) == 5 + 2  # katılım formu artık tek, kesintisiz tablo
     texts = [p.text for p in merged.paragraphs]
     assert "Gözetmenlik görevini üstleneceğim, uygundur." in texts
     assert any(t.endswith("ETKİNLİK KATILIM FORMU") for t in texts)

@@ -1,9 +1,12 @@
 """Fill the "Etkinlik İmza (Katılım) Formu" template.
 
 Template body: P0 date, P1 "EGE ÜNİVERSİTESİ", P2 club title, T0 event name/place,
-P3 "KATILIMCILAR", T1 rows 1–15, P4, T2 rows "15"–30 (the duplicated 15 is removed so
-T2 holds 16–30), P5 notes. One copy of this block holds 30 participants; for more, the
-block is repeated (starting on a new page) with continuous numbering.
+P3 "KATILIMCILAR", T1 (rows 1–15), P4, T2 (rows "15"–30), P5 notes.
+
+The two participant tables are merged into ONE continuous table: the page header (T.C.,
+university, club title, event table) appears once, numbering runs without gaps, the
+column-title row repeats on every new page and the footer note comes once at the end.
+At least 30 rows are printed; more rows are added for larger lists.
 """
 
 from __future__ import annotations
@@ -13,8 +16,7 @@ import copy
 from docx.document import Document as DocxDocument
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
-from docx.shared import Pt
-from docx.table import Table
+from docx.table import Table, _Row
 
 from app import docx_utils as du
 from app.config_loader import ClubConfig
@@ -23,10 +25,16 @@ from app.models import EventForm
 from app.text_tr import format_date, format_time
 
 DATE_PLACEHOLDER = "..../…./202.."
-PER_BLOCK = 30
-PER_TABLE = 15
+MIN_ROWS = 30
 COLS = ("ogrenci_no", "tc", "ad_soyad", "bolum", "telefon")
-DATA_FONT = Pt(9)
+DATA_FONT_NAME = "Times New Roman"
+DATA_FONT_SIZE = 9
+
+# w:trPr alt öğelerinin şemadaki sırası (Word sırayı önemser)
+_TRPR_ORDER = [
+    "cnfStyle", "divId", "gridBefore", "gridAfter", "wBefore", "wAfter", "cantSplit",
+    "trHeight", "tblHeader", "tblCellSpacing", "jc", "hidden",
+]
 
 
 def _place_and_time(event: EventForm) -> str:
@@ -44,51 +52,53 @@ def _event_title(event: EventForm) -> str:
     return f"{title} ({event.etkinlik_turu})" if event.etkinlik_turu else title
 
 
-def _fix_second_table(t: Table) -> None:
-    """Remove the duplicated "15" row so the table holds 16–30."""
-    rows = t.rows
-    if len(rows) == PER_TABLE + 2:
-        t._tbl.remove(rows[1]._tr)
-
-
-def _shrink_spacer(first_table) -> None:
-    """Make the empty paragraph between the two participant tables ~1 pt tall.
-
-    The second table plus the footer note fill the page almost exactly; one wrapped
-    cell made LibreOffice push the note onto a page of its own. The spacer is invisible,
-    so shrinking it frees ~12 pt without changing the layout.
-    """
-    p = first_table.getnext()
-    if p is None or p.tag != qn("w:p") or not du.is_empty_paragraph(p):
+def _set_row_flag(tr, name: str) -> None:
+    """Add an empty flag element (cantSplit / tblHeader) to w:trPr in schema order."""
+    trpr = tr.find(qn("w:trPr"))
+    if trpr is None:
+        trpr = OxmlElement("w:trPr")
+        tr.insert(0, trpr)
+    if trpr.find(qn(f"w:{name}")) is not None:
         return
-    ppr = p.find(qn("w:pPr"))
-    if ppr is None:
-        ppr = OxmlElement("w:pPr")
-        p.insert(0, ppr)
-    spacing = OxmlElement("w:spacing")
-    for k, v in (("w:before", "0"), ("w:after", "0"), ("w:line", "20"), ("w:lineRule", "exact")):
-        spacing.set(qn(k), v)
-    rpr = OxmlElement("w:rPr")
-    sz = OxmlElement("w:sz")
-    sz.set(qn("w:val"), "2")
-    rpr.append(sz)
-    ppr.append(spacing)
-    ppr.append(rpr)
+    flag = OxmlElement(f"w:{name}")
+    later = _TRPR_ORDER[_TRPR_ORDER.index(name) + 1:]
+    for child in trpr:
+        if child.tag.split("}")[-1] in later:
+            child.addprevious(flag)
+            return
+    trpr.append(flag)
 
 
-def _fill_rows(t: Table, start_no: int, people: list[Participant | None]) -> None:
-    for i, row in enumerate(t.rows[1:]):
-        cells = du.row_cells(row)
-        du.set_cell_text(cells[0], str(start_no + i))
-        person = people[i] if i < len(people) else None
-        if person is None:
-            continue
+def _merge_participant_tables(doc: DocxDocument) -> Table:
+    """Remove the second participant table and the spacer before it; keep one table."""
+    t1, t2 = doc.tables[1], doc.tables[2]
+    spacer = t1._tbl.getnext()
+    if spacer is not None and spacer.tag == qn("w:p") and du.is_empty_paragraph(spacer):
+        spacer.getparent().remove(spacer)
+    t2._tbl.getparent().remove(t2._tbl)
+    return t1
+
+
+def _fill_table(t: Table, participants: list[Participant]) -> None:
+    header, template_row = t.rows[0], t.rows[1]
+    _set_row_flag(header._tr, "tblHeader")  # sütun başlıkları her sayfada tekrarlanır
+    pristine = copy.deepcopy(template_row._tr)
+    for row in list(t.rows[1:]):
+        t._tbl.remove(row._tr)
+
+    for i in range(max(MIN_ROWS, len(participants))):
+        tr = copy.deepcopy(pristine)
+        _set_row_flag(tr, "cantSplit")  # bir satır iki sayfaya bölünmez
+        t._tbl.append(tr)
+        cells = du.row_cells(_Row(tr, t))
+        du.set_cell_text(cells[0], str(i + 1))
+        person = participants[i] if i < len(participants) else None
         for c, attr in zip(cells[1:6], COLS, strict=True):
-            du.set_cell_text(c, getattr(person, attr))
-            # 9 pt: two-line values stay within the template's minimum row height, so
-            # 15 rows keep fitting on one page.
-            for r in c.paragraphs[0].runs:
-                r.font.size = DATA_FONT
+            du.set_cell_text(c, getattr(person, attr) if person else "")
+        for c in cells:
+            du.center_vertically(c)
+            # 9 pt: iki satıra kayan değerler şablonun asgari satır yüksekliğini aşmaz
+            du.style_runs(c.paragraphs, font=DATA_FONT_NAME, size_pt=DATA_FONT_SIZE, bold=False)
 
 
 def fill_signature_form(
@@ -98,7 +108,6 @@ def fill_signature_form(
     participants: list[Participant],
 ) -> bytes:
     doc: DocxDocument = du.load(template)
-    body = doc.element.body
     paragraphs = doc.paragraphs
 
     du.replace_in_runs(paragraphs[0], DATE_PLACEHOLDER, format_date(event.dilekce_tarihi))
@@ -106,28 +115,6 @@ def fill_signature_form(
     t0 = doc.tables[0]
     du.set_cell_text(du.cell(t0, 0, 1), _event_title(event))
     du.set_cell_text(du.cell(t0, 1, 1), _place_and_time(event))
-    _fix_second_table(doc.tables[2])
-    _shrink_spacer(doc.tables[1]._tbl)
 
-    sectpr = body.find(qn("w:sectPr"))
-    block = [el for el in body if el is not sectpr]
-    pristine = [copy.deepcopy(el) for el in block]
-
-    n_blocks = max(1, -(-len(participants) // PER_BLOCK))
-    blocks = [block]
-    for _ in range(1, n_blocks):
-        clone = [copy.deepcopy(el) for el in pristine]
-        du.add_page_break_before(clone[0])
-        for el in clone:
-            sectpr.addprevious(el)
-        blocks.append(clone)
-
-    for b, elements in enumerate(blocks):
-        tables = [Table(el, doc._body) for el in elements if el.tag == qn("w:tbl")]
-        _, t1, t2 = tables
-        chunk = participants[b * PER_BLOCK : (b + 1) * PER_BLOCK]
-        base = b * PER_BLOCK + 1
-        _fill_rows(t1, base, list(chunk[:PER_TABLE]))
-        _fill_rows(t2, base + PER_TABLE, list(chunk[PER_TABLE:]))
-
+    _fill_table(_merge_participant_tables(doc), participants)
     return du.save(doc)

@@ -49,13 +49,15 @@ def test_info_form_is_single_page(club, overrides):
     assert page_count(pdf) == 1
 
 
-@pytest.mark.parametrize(("n", "pages"), [(0, 2), (30, 2), (31, 4), (120, 8)])
-def test_signature_form_pages(club, n, pages):
+# Tek, kesintisiz tablo: 1. sayfada başlık + ~15 satır, sonraki sayfalarda ~19 satır.
+# Word ve LibreOffice satır yüksekliğini biraz farklı hesaplayabildiği için büyük
+# listelerde ±1 sayfa tolerans bırakılır.
+@pytest.mark.parametrize(("n", "low", "high"), [(0, 2, 2), (30, 2, 2), (35, 3, 3), (120, 6, 8)])
+def test_signature_form_pages(club, n, low, high):
     people = parse_csv(participants_csv(fake_participants(n))).participants if n else []
     doc = fill_signature_form(SIGN_TEMPLATE, EventForm(**event_dict()), club, people)
     pdf = docx_to_pdf({"sign": doc})["sign"]
-    # 15 satır sayfaya sığmazsa (taşma) sayfa sayısı artar
-    assert page_count(pdf) == pages
+    assert low <= page_count(pdf) <= high
 
 
 def test_temp_files_removed(club, monkeypatch, tmp_path):
@@ -67,7 +69,7 @@ def test_temp_files_removed(club, monkeypatch, tmp_path):
     assert list(tmp_path.iterdir()) == []
 
 
-@pytest.mark.parametrize(("n", "pages"), [(0, 3), (31, 5)])
+@pytest.mark.parametrize(("n", "pages"), [(0, 3), (35, 4)])
 def test_dilekce_pages(club, n, pages):
     from app.dilekce import merge_docx
 
@@ -78,12 +80,12 @@ def test_dilekce_pages(club, n, pages):
         fill_signature_form(SIGN_TEMPLATE, ev, club, people),
     )
     pdf = docx_to_pdf({"d": merged})["d"]
-    # 1 sayfa bilgilendirme + 30'luk her blok için 2 sayfa katılım formu
+    # 1 sayfa bilgilendirme + kesintisiz katılım tablosu
     assert page_count(pdf) == pages
 
 
-def test_example_csv_sorted_no_orphan_footer_page(club):
-    """Regression: with wrapped cells the footer note used to get a page of its own."""
+def test_example_csv_sorted_fits_expected_pages(club):
+    """35 participants (some wrapped cells): continuous table on 3 pages, no extra page."""
     from pathlib import Path as _P
 
     from app.dilekce import merge_docx
@@ -95,5 +97,5 @@ def test_example_csv_sorted_no_orphan_footer_page(club):
     sign = fill_signature_form(SIGN_TEMPLATE, ev, club, people)
     merged = merge_docx(fill_info_form(INFO_TEMPLATE, ev, club), sign)
     pdfs = docx_to_pdf({"sign": sign, "dilekce": merged})
-    assert page_count(pdfs["sign"]) == 4
-    assert page_count(pdfs["dilekce"]) == 5
+    assert page_count(pdfs["sign"]) == 3
+    assert page_count(pdfs["dilekce"]) == 4
