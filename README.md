@@ -1,11 +1,17 @@
 # Etkinlik Evrakı — SKS Event Form Filler
 
+[![Live demo](https://img.shields.io/badge/demo-try%20it%20live-f28c28?logo=render&logoColor=white)](https://ieee-ege-evrak-demo.onrender.com)
 [![CI](https://github.com/nilayyldz/ieee-ege-etkinlik-evraki/actions/workflows/ci.yml/badge.svg)](https://github.com/nilayyldz/ieee-ege-etkinlik-evraki/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue.svg)](pyproject.toml)
 
 **🇹🇷 Türkçe:** [README.tr.md](README.tr.md)
 
+> **▶ Try it live: [ieee-ege-evrak-demo.onrender.com](https://ieee-ege-evrak-demo.onrender.com)**  
+> Runs with fake sample data, no password needed. Use the *“Örnek katılımcı listesiyle
+> dene”* button to load a sample participant list, then download the **Dilekçe** PDF.
+> The free server sleeps when idle, so the first load can take up to a minute.
+>
 > **In use by IEEE Ege:** [ieee-ege-etkinlik-evraki.onrender.com](https://ieee-ege-etkinlik-evraki.onrender.com) (password-protected,
 > real club configuration).
 
@@ -161,11 +167,11 @@ into `YK_CONFIG_YAML` (multi-line value). Railway provides `PORT`, which the ima
 Free instances sleep when idle and keep only one process, which matches the in-memory
 rate limiter.
 
-The production instance is kept awake around the clock by a scheduled GitHub Action
-(`.github/workflows/keep-awake.yml`) that pings `/healthz` every 10 minutes. That uses up
-to 744 of the 750 free instance hours a month, so no other free service may run in the same
-Render workspace; the public demo is suspended for this reason. To try the app with fake
-data, run it locally with `DEMO_MODE=1` or deploy `render.yaml` to your own account.
+The production instance is kept awake by a scheduled GitHub Action
+(`.github/workflows/keep-awake.yml`) that pings `/healthz` every 10 minutes, except
+03:00–06:00 Turkey time. That uses at most about 660 of the 750 free instance hours a month
+and leaves about 90 hours for the demo, which shares the same quota and is not pinged.
+Render emails the account owner when the quota is nearly used up.
 
 ## Development
 

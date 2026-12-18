@@ -1,16 +1,17 @@
-# Asıl siteyi (Render ücretsiz plan) 7/24 uyanık tutar: Render, 15 dakika istek
-# gelmeyen ücretsiz servisi uyutur; uyanması ~1 dakika sürer.
+# Asıl siteyi (Render ücretsiz plan) uyanık tutar: Render, 15 dakika istek gelmeyen
+# ücretsiz servisi uyutur; uyanması ~1 dakika sürer.
 #
-# Saat bütçesi: Render ücretsiz planı çalışma alanı başına ayda 750 saat verir; 7/24 açık
-# bir servis en fazla 744 saat (31 gün) harcar. Bu yüzden çalışma alanında başka ücretsiz
-# servis ÇALIŞMAMALI (demo servis Render'da askıya alındı); yoksa saat biter ve asıl site
-# de ay sonuna kadar kapanır.
+# Saat bütçesi: Render ücretsiz planı çalışma alanı başına ayda 750 saat verir ve demo
+# servis de bu saati paylaşır. 7/24 yoklama 31 günlük ayda 744 saat harcar ve demoya yalnızca
+# 6 saat bırakırdı; kota dolarsa iki site de ay sonuna kadar kapanır. Bu yüzden Türkiye
+# saatiyle 03:00–06:00 arası yoklanmaz: asıl site ayda en fazla ~660 saat kullanır, demoya
+# ~90 saat kalır. O saatlerde ilk gelen kişi bir kez ~1 dakika bekler.
 name: keep-awake
 
 on:
   schedule:
-    # 10 dakikada bir, gün boyu
-    - cron: "*/10 * * * *"
+    # 10 dakikada bir; 00:00–02:50 UTC (03:00–05:50 TSİ) hariç
+    - cron: "*/10 3-23 * * *"
   workflow_dispatch:
 
 permissions: {}

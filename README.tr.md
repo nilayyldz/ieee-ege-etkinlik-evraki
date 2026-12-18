@@ -1,11 +1,17 @@
 # Etkinlik Evrakı: SKS Etkinlik Formu Doldurucu
 
+[![Canlı demo](https://img.shields.io/badge/demo-hemen%20dene-f28c28?logo=render&logoColor=white)](https://ieee-ege-evrak-demo.onrender.com)
 [![CI](https://github.com/nilayyldz/ieee-ege-etkinlik-evraki/actions/workflows/ci.yml/badge.svg)](https://github.com/nilayyldz/ieee-ege-etkinlik-evraki/actions/workflows/ci.yml)
 [![Lisans: MIT](https://img.shields.io/badge/Lisans-MIT-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue.svg)](pyproject.toml)
 
 **🇬🇧 English:** [README.md](README.md)
 
+> **▶ Hemen dene: [ieee-ege-evrak-demo.onrender.com](https://ieee-ege-evrak-demo.onrender.com)**  
+> Sahte örnek verilerle çalışır, şifre gerekmez. *“Örnek katılımcı listesiyle dene”*
+> düğmesiyle örnek bir liste yükleyip **Dilekçe** PDF'ini indirebilirsiniz.
+> Ücretsiz sunucu boştayken uyur; ilk açılış bir dakika kadar sürebilir.
+>
 > **IEEE Ege'nin kullandığı sürüm:** [ieee-ege-etkinlik-evraki.onrender.com](https://ieee-ege-etkinlik-evraki.onrender.com)
 > (şifreli, gerçek topluluk yapılandırması).
 
@@ -179,12 +185,10 @@ değişkeni imaj tarafından kullanılır.
 Ücretsiz sunucular boştayken uyur ve tek bir süreç çalıştırır. Bu, bellek içi rate limiter
 ile uyumludur.
 
-Asıl sunucu hiç uyumaz: zamanlanmış bir GitHub Action (`.github/workflows/keep-awake.yml`)
-10 dakikada bir `/healthz` adresini yoklar. Bu, ayda 750 olan ücretsiz saatin en fazla
-744'ünü kullanır; bu yüzden aynı Render çalışma alanında başka ücretsiz servis çalışmamalıdır
-ve herkese açık demo bu nedenle askıya alınmıştır. Uygulamayı sahte verilerle denemek için
-yerelde `DEMO_MODE=1` ile çalıştırabilir ya da `render.yaml` dosyasını kendi hesabınıza
-kurabilirsiniz.
+Asıl sunucu uyanık tutulur: zamanlanmış bir GitHub Action (`.github/workflows/keep-awake.yml`)
+Türkiye saatiyle 03:00–06:00 dışında 10 dakikada bir `/healthz` adresini yoklar. Bu, ayda
+750 olan ücretsiz saatin en fazla ~660'ını kullanır ve aynı kotayı paylaşan demoya ~90 saat
+bırakır (demo yoklanmaz). Kota dolmaya yaklaşınca Render hesap sahibine e-posta gönderir.
 
 ## Geliştirme
 
