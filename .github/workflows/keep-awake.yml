@@ -1,0 +1,35 @@
+# Asıl siteyi (Render ücretsiz plan) gündüz uyanık tutar: Render, 15 dakika istek
+# gelmeyen ücretsiz servisi uyutur; uyanması ~1 dakika sürer.
+#
+# Saat bütçesi: Render ücretsiz planı çalışma alanı başına ayda 750 saat verir. Site
+# 7/24 açık kalsaydı 31 günlük ayda 744 saat harcardı ve demoya yer kalmazdı. Bu yüzden
+# yalnızca 07:00–01:00 (Türkiye saati) arasında yoklanır: ayda en fazla ~560 saat.
+# Gece ilk ziyaret siteyi yine uyandırır (bir kez ~1 dakika bekleme).
+#
+# Demo servis bilerek yoklanmaz.
+name: keep-awake
+
+on:
+  schedule:
+    # 04:00–21:50 UTC = 07:00–00:50 TSİ, 10 dakikada bir
+    - cron: "*/10 4-21 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: keep-awake
+  cancel-in-progress: true
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping /healthz
+        # Render tarafındaki bir arızada iş kırmızıya dönüp her 10 dakikada e-posta
+        # göndermesin diye hata yutulur; durum kodu yine de günlükte görünür.
+        run: |
+          code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 120 \
+            https://ieee-ege-etkinlik-evraki.onrender.com/healthz || true)
+          echo "healthz: ${code:-yanıt yok}"

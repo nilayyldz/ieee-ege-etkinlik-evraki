@@ -185,6 +185,12 @@ değişkeni imaj tarafından kullanılır.
 Ücretsiz sunucular boştayken uyur ve tek bir süreç çalıştırır. Bu, bellek içi rate limiter
 ile uyumludur.
 
+Asıl sunucu gündüz uyumaz: zamanlanmış bir GitHub Action (`.github/workflows/keep-awake.yml`)
+Türkiye saatiyle 07:00–01:00 arasında 10 dakikada bir `/healthz` adresini yoklar. 7/24
+yoklamak, ayda 750 olan ücretsiz saatin 744'ünü harcar ve demoya yer bırakmazdı; gündüz
+penceresi ayda yaklaşık 560 saat kullanır. Gece ilk gelen kişi yine bir dakika kadar bekler.
+Demo yoklanmaz.
+
 ## Geliştirme
 
 ```bash

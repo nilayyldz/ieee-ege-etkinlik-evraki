@@ -167,6 +167,12 @@ into `YK_CONFIG_YAML` (multi-line value). Railway provides `PORT`, which the ima
 Free instances sleep when idle and keep only one process, which matches the in-memory
 rate limiter.
 
+The production instance is kept awake during the day by a scheduled GitHub Action
+(`.github/workflows/keep-awake.yml`) that pings `/healthz` every 10 minutes between 07:00
+and 01:00 Turkey time. Pinging around the clock would use 744 of the 750 free instance
+hours a month and leave nothing for the demo; the daytime window uses about 560 hours. At
+night the first visitor still waits about a minute. The demo is not pinged.
+
 ## Development
 
 ```bash
